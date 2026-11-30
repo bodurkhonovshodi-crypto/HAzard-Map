@@ -95,4 +95,6 @@ DATA_READY.then(() => {
   document.addEventListener("keydown", ev => { if (ev.key === "Escape") $("lightbox").hidden = true; });
 
   render();
+  // events.html#ev-<id> (used by the place report on the Map page) opens that event
+  if (location.hash.startsWith("#ev-")) setTimeout(() => focus(location.hash.slice(4)), 200);
 });

@@ -3,7 +3,21 @@
 A web app about natural hazards in Gorno-Badakhshan: a live hazard map with weather warnings, all the data to download,
 the story of past disasters, and a "what if" storm simulation.
 
-## What's new in this version
+## What's new in v6
+
+Ideas taken from HazardHunterPH (Philippines) and Haskoning Twinn hazard maps:
+
+- **Place report** (`js/report.js`, "Report" tab): click anywhere on the map, search a place, or use your phone's position.
+  The report lists every mapped avalanche, rockfall and mudflow site within 2, 5 or 10 km, whether the point is inside an
+  avalanche zone, the current weather alert for that valley, households at risk, past disasters within 30 km, the strongest
+  earthquakes within 50 km (USGS, last 30 years), the elevation, and what to do. Print it or copy a link (`index.html?at=37.49,71.55`).
+- **Live earthquakes** (`js/quake.js`, "Quakes" tab): USGS catalogue for GBAO and neighbours, 24 h to 1 year or all M6+ since 1900.
+  Circle size = magnitude, colour = depth, quakes from the last 24 h pulse. A quake of M4.5+ within 60 km of rockfall or avalanche
+  sites in the last 3 days creates an alert (thresholds in `QUAKE_ALERT` at the top of the file).
+- **Search box on the map** (`js/map-tools.js`): sites, villages, valleys, past disasters, coordinates, and any place name from OpenStreetMap.
+- **Legend and filters on the map**: switch each hazard type on and off.
+
+## What was new in v5
 
 **New design: "field atlas".** Warm map-paper background, ink text, thin rules, Newsreader serif headings,
 IBM Plex Sans for the interface and IBM Plex Mono for small labels. The only strong colours are the alert levels

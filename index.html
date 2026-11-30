@@ -23,7 +23,20 @@
 </header>
 
 <main class="home">
-  <div class="mapwrap"><div id="map" aria-label="Hazard map"></div></div>
+  <div class="mapwrap">
+    <div id="map" aria-label="Hazard map"></div>
+    <div class="map-tools" id="mapTools">
+      <div class="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 13 L18 18" stroke="currentColor" stroke-width="1.6"/></svg>
+        <input id="mapSearch" type="search" placeholder="Search a village, site, valley or 37.49, 71.55" autocomplete="off" aria-label="Search the map" aria-controls="searchResults">
+      </div>
+      <ul class="search-results" id="searchResults" role="listbox" hidden></ul>
+    </div>
+    <div class="map-legend" id="mapLegend">
+      <button type="button" class="lg-toggle" aria-expanded="false">Legend &amp; filters</button>
+      <div class="lg-body"></div>
+    </div>
+  </div>
 
   <aside class="drawer">
     <div class="drawer-head">
@@ -31,6 +44,8 @@
       <div class="tabs" role="tablist">
         <button role="tab" type="button" data-tab="weather" aria-selected="true">Weather</button>
         <button role="tab" type="button" data-tab="alerts" aria-selected="false">Alerts <b id="alertCount"></b></button>
+        <button role="tab" type="button" data-tab="quakes" aria-selected="false">Quakes</button>
+        <button role="tab" type="button" data-tab="report" aria-selected="false">Report</button>
         <button role="tab" type="button" data-tab="layers" aria-selected="false">Layers</button>
         <button role="tab" type="button" data-tab="rules" aria-selected="false">Rules</button>
       </div>
@@ -53,7 +68,33 @@
         <p class="status">What people in each area would receive.</p>
         <button class="small" id="notifyBtn" type="button">Turn on desktop alerts</button>
       </div>
+      <div class="alerts" id="quakeAlerts"></div>
       <div class="alerts" id="alerts"></div>
+    </section>
+
+    <section class="tab" id="tab-quakes" hidden>
+      <div class="toggle" role="group" aria-label="Time period" id="qPeriod"></div>
+      <div class="row-between">
+        <label class="check">Magnitude at least
+          <select id="qMag"><option value="2.5" selected>2.5</option><option value="3.5">3.5</option><option value="4.5">4.5</option><option value="5.5">5.5</option></select>
+        </label>
+      </div>
+      <p class="status" id="qStatus"></p>
+      <div class="chips" id="qChips"></div>
+      <ul class="qlist" id="qList"></ul>
+      <div class="legend-list" id="qLegend"></div>
+      <p class="hint">Earthquakes cannot be forecast. A strong quake near mapped rockfall or avalanche sites (M 4.5+, within 60 km, last 3 days) creates an alert, because shaking loosens rock and snow.</p>
+    </section>
+
+    <section class="tab" id="tab-report" hidden>
+      <div class="report-intro noprint">
+        <p class="status"><b>Click anywhere on the map</b> while this tab is open, or search a place above the map, to see every mapped hazard around that point.</p>
+        <div class="row-between">
+          <div class="toggle" role="group" aria-label="Search radius" id="rRadius"></div>
+          <button type="button" class="small" id="rLocate">Use my position</button>
+        </div>
+      </div>
+      <div id="rBody"><p class="empty">No place chosen yet.</p></div>
     </section>
 
     <section class="tab" id="tab-layers" hidden>
@@ -90,6 +131,9 @@
 <script src="js/loader.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/common.js"></script>
+<script src="js/quake.js"></script>
+<script src="js/report.js"></script>
+<script src="js/map-tools.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

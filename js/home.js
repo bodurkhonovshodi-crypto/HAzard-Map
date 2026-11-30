@@ -10,7 +10,7 @@ const state = {
   updated: null,
   notified: new Set(),
 };
-let map, markers, sectionLabels;
+let map, markers, sectionLabels, datasetLayers, layerControl;
 
 DATA_READY.then(start);
 
@@ -20,10 +20,12 @@ function start() {
   map = made.map;
   const drawn = addSites(map, id => state.results[id]);
   markers = drawn.markers;
+  datasetLayers = drawn.datasetLayers;
+  map.createPane("quakes").style.zIndex = 620;   // above the site markers
   const overlayLayers = addOverlays(map);
   const geoLayers = addGeoLayers(map);
   sectionLabels = L.layerGroup().addTo(map);
-  L.control.layers(made.base, { ...overlayLayers, ...geoLayers, ...drawn.datasetLayers, "Section labels": sectionLabels }, { collapsed: true }).addTo(map);
+  layerControl = L.control.layers(made.base, { ...overlayLayers, ...geoLayers, ...drawn.datasetLayers, "Section labels": sectionLabels }, { collapsed: true, position: "topright" }).addTo(map);
   fitAll(map);
   buildOverlayControls(overlayLayers);
   buildRules();
@@ -32,6 +34,9 @@ function start() {
   setupUserFiles();
   setupNotifications();
   openSiteFromLink();
+  setupQuakes();       // js/quake.js
+  setupReport();       // js/report.js
+  setupMapTools();     // js/map-tools.js
 
   $("modeLive").addEventListener("click", () => setMode("live"));
   $("modeManual").addEventListener("click", () => setMode("manual"));
@@ -242,8 +247,8 @@ function renderAlerts() {
   const box = $("alerts");
   const list = SECTIONS.filter(s => state.results[s.id]?.level > 0)
     .sort((a, b) => state.results[b.id].level - state.results[a.id].level);
-  $("alertCount").textContent = list.length ? list.length : "";
-  if (!list.length) { box.innerHTML = '<p class="empty">No alerts. All sections are normal.</p>'; return; }
+  renderAlertCount();
+  if (!list.length) { box.innerHTML = '<p class="empty">No weather alerts. All sections are normal.</p>'; return; }
   box.innerHTML = list.map(sec => {
     const r = state.results[sec.id];
     const msg = alertMessage(sec, r, countsIn(sec.id));
@@ -260,6 +265,12 @@ function renderAlerts() {
       state.notified.add(sec.id);
     }
   }
+}
+
+// Weather alerts + earthquake alerts (js/quake.js)
+function renderAlertCount() {
+  const n = SECTIONS.filter(s => state.results[s.id]?.level > 0).length + (typeof quake !== "undefined" ? quake.alerts.length : 0);
+  $("alertCount").textContent = n || "";
 }
 
 function renderChips() {

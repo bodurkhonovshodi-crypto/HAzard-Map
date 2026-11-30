@@ -1,0 +1,175 @@
+// ============================================================
+//  PLACE REPORT (home page, "Report" tab)
+//  Click anywhere on the map (while the Report tab is open), search a place,
+//  or use your own position: the app lists every mapped hazard near that point,
+//  the current weather alert, past disasters and earthquakes, and what to do.
+//  Link to a report: index.html?at=37.49,71.55
+// ============================================================
+
+const REPORT_RADII = [2, 5, 10];   // km
+const report = { at: null, radius: 5, pin: null, ring: null, token: 0 };
+
+// Practical advice per hazard (short, so it fits on a printout)
+const ADVICE = {
+  avalanche: "Do not build or stop in avalanche paths. In winter, after heavy snow or a warm spell, stay off the road below these slopes until it is cleared. Know the safe place in your village.",
+  rockfall: "Keep away from the foot of cliffs and scree slopes, especially after heavy rain, snow melt or an earthquake. Do not park or let children play below rock walls. Report new cracks or falling stones to the jamoat.",
+  mudflow: "Do not live or camp in dry stream beds and on alluvial fans. In hot weather or after heavy rain, listen for rumbling and move to higher ground at once, away from the channel.",
+  earthquake: "The whole Pamir is a strong-earthquake zone. Fix heavy furniture and water tanks to walls, know how to switch off gas and power, and keep a bag with water, torch and documents. During shaking: drop, cover, hold on. After: get out and away from slopes.",
+  landslide: "Watch for new cracks in the ground or in walls, tilted trees and poles, and springs that appear suddenly. These mean the slope is moving.",
+  flood: "Keep valuables above the highest past flood mark. In summer, when glaciers melt fast, stay away from the river bank.",
+};
+
+const levelWord = ["Low", "Moderate", "High"];
+
+function pointInRing(lat, lon, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [yi, xi] = ring[i], [yj, xj] = ring[j];
+    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function setupReport() {
+  $("rRadius").innerHTML = REPORT_RADII.map(r => `<button type="button" data-r="${r}" aria-pressed="${r === report.radius}">${r} km</button>`).join("");
+  $("rRadius").addEventListener("click", e => {
+    const r = Number(e.target.dataset.r); if (!r) return;
+    report.radius = r;
+    $("rRadius").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.r) === r));
+    if (report.at) makeReport(report.at.lat, report.at.lon, report.at.name);
+  });
+  $("rLocate").addEventListener("click", () => {
+    if (!navigator.geolocation) return;
+    $("rLocate").textContent = "Finding you…";
+    navigator.geolocation.getCurrentPosition(
+      p => { $("rLocate").textContent = "Use my position"; openReport(p.coords.latitude, p.coords.longitude, "Your position"); },
+      () => { $("rLocate").textContent = "Position not available"; }, { timeout: 10000 });
+  });
+  map.on("click", e => {
+    if ($("tab-report").hidden) return;
+    makeReport(e.latlng.lat, e.latlng.lng);
+  });
+  // "Place report here" links inside popups
+  map.getContainer().addEventListener("click", e => {
+    const a = e.target.closest("[data-report]"); if (!a) return;
+    e.preventDefault();
+    const [lat, lon] = a.dataset.report.split(",").map(Number);
+    map.closePopup();
+    openReport(lat, lon);
+  });
+  $("rBody").addEventListener("click", e => {
+    const row = e.target.closest("[data-site]");
+    if (row) {
+      const s = SITES.find(x => x.id === row.dataset.site);
+      if (s) { map.setView([s.lat, s.lon], Math.max(map.getZoom(), 13)); setTimeout(() => markers.get(s.id)?.openPopup(), 300); }
+    }
+    if (e.target.id === "rPrint") { document.body.classList.add("printing-report"); window.print(); document.body.classList.remove("printing-report"); }
+    if (e.target.id === "rCopy") {
+      const url = location.href.split("?")[0] + `?at=${report.at.lat.toFixed(5)},${report.at.lon.toFixed(5)}`;
+      navigator.clipboard?.writeText(url).then(() => { e.target.textContent = "Link copied"; setTimeout(() => e.target.textContent = "Copy link", 1600); });
+    }
+  });
+  const at = new URLSearchParams(location.search).get("at");
+  if (at) { const [lat, lon] = at.split(",").map(Number); if (!isNaN(lat) && !isNaN(lon)) openReport(lat, lon); }
+}
+
+function openReport(lat, lon, name) {
+  document.querySelector('.tabs [data-tab="report"]').click();
+  map.setView([lat, lon], Math.max(map.getZoom(), 11));
+  makeReport(lat, lon, name);
+}
+
+async function makeReport(lat, lon, name) {
+  const token = ++report.token;
+  report.at = { lat, lon, name };
+  const km = report.radius;
+  if (report.pin) { map.removeLayer(report.pin); map.removeLayer(report.ring); }
+  report.ring = L.circle([lat, lon], { radius: km * 1000, color: "#2c5f6b", weight: 1.5, dashArray: "6 6", fill: true, fillOpacity: 0.04, interactive: false }).addTo(map);
+  report.pin = L.marker([lat, lon], { icon: L.divIcon({ className: "report-pin", iconSize: [26, 26], iconAnchor: [13, 13], html: "<span></span>" }) }).addTo(map);
+
+  // --- hazard sites near the point ---
+  const near = SITES.filter(s => s.hasLocation).map(s => ({ s, d: distanceKm(lat, lon, s.lat, s.lon) }))
+    .filter(x => x.d <= km).sort((a, b) => a.d - b.d);
+  const insideZones = SITES.filter(s => s.shape && s.shape[0] && pointInRing(lat, lon, s.shape[0]));
+  const byHazard = {};
+  for (const x of near) (byHazard[x.s.hazard] ||= []).push(x);
+  const households = near.reduce((a, x) => a + (Number(x.s.households) || 0), 0);
+  const damaged = near.reduce((a, x) => a + (Number(x.s.damagedHouses) || 0), 0);
+
+  // A simple, honest rating: how close is the nearest mapped site of each kind
+  const rating = h => {
+    if (h === "avalanche" && insideZones.length) return 2;
+    const list = byHazard[h]; if (!list) return 0;
+    return list[0].d <= 1 ? 2 : list[0].d <= km ? 1 : 0;
+  };
+  const kinds = ["avalanche", "rockfall", "mudflow"];
+  const secId = nearestSection(lat, lon);
+  const sec = secId && sectionById(secId);
+  const wr = secId && state.results[secId];
+  const events = EVENTS.filter(e => typeof e.lat === "number" && distanceKm(lat, lon, e.lat, e.lon) <= 30)
+    .map(e => ({ e, d: distanceKm(lat, lon, e.lat, e.lon) })).sort((a, b) => a.d - b.d);
+
+  const hazardRow = (h, lvl, text) => `<tr><th>${esc(HAZARD_NAMES[h] || h)}</th><td><span class="pill" data-l="${lvl}">${levelWord[lvl]}</span></td><td>${text}</td></tr>`;
+  const rows = kinds.map(h => {
+    const list = byHazard[h];
+    let text;
+    if (h === "avalanche" && insideZones.length) text = `<b>Inside a mapped avalanche zone</b> (${esc(insideZones[0].name)}${insideZones[0].attrs?.Intensity ? ", intensity " + esc(insideZones[0].attrs.Intensity.toLowerCase()) : ""}).`;
+    else if (list) text = `${list.length} mapped within ${km} km, nearest ${list[0].d < 1 ? Math.round(list[0].d * 1000) + " m" : round1(list[0].d) + " km"} (${esc(list[0].s.name)}).`;
+    else text = `None mapped within ${km} km.`;
+    return hazardRow(h, rating(h), text);
+  }).join("") + hazardRow("earthquake", 2, `The whole Pamir is a high earthquake zone. <span id="rQuakes">Checking the USGS catalogue…</span>`);
+
+  $("rBody").innerHTML = `
+    <div class="report-head">
+      <div><div class="eyebrow">Place report</div>
+      <h2 id="rName">${esc(name || "Selected point")}</h2>
+      <div class="sec-sub">${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E · <span id="rElev">elevation …</span></div></div>
+      <div class="dl-actions noprint"><button type="button" class="small" id="rPrint">Print / PDF</button><button type="button" class="small" id="rCopy">Copy link</button></div>
+    </div>
+    ${wr && sec ? `<div class="msg" data-l="${wr.level}" style="${wr.level ? "" : "border-left-color:var(--ok)"}"><div class="from"><span>Weather now · ${esc(sec.name)}</span><span>${state.mode === "live" ? "live" : "test"}</span></div>
+      <div class="t" style="${wr.level ? "" : "color:var(--ok)"}">${LEVEL_NAMES[wr.level]}</div><div>${wr.reasons.length ? esc(wr.reasons.join("; ")) + "." : "No weather rule is triggered for this valley."}</div></div>`
+      : `<p class="hint">This point is more than ${SECTION_MAX_KM} km from any valley in the weather check, so there is no forecast alert for it.</p>`}
+    <table class="report-table"><tbody>${rows}</tbody></table>
+    <div class="facts mini">
+      <div class="fact"><b>${near.length}</b><span>mapped hazard places within ${km} km</span></div>
+      <div class="fact"><b>${households || "–"}</b><span>households at risk (mapped sites)</span></div>
+      <div class="fact"><b>${damaged || "–"}</b><span>houses damaged in past events</span></div>
+    </div>
+    ${near.length ? `<h3>Nearest places</h3><ol class="rank">${near.slice(0, 12).map(x => `
+      <li data-site="${esc(x.s.id)}"><i class="dot" style="background:${HAZARD_COLORS[x.s.hazard] || "#555"}"></i><span>${esc(x.s.name)}${x.s.place && x.s.place !== x.s.name ? " · " + esc(x.s.place) : ""} <small>${esc(datasetLabel(x.s.dataset))}</small></span><small>${x.d < 1 ? Math.round(x.d * 1000) + " m" : round1(x.d) + " km"}</small></li>`).join("")}</ol>
+      ${near.length > 12 ? `<p class="hint">And ${near.length - 12} more. Make the circle smaller to see only the closest.</p>` : ""}` : ""}
+    ${events.length ? `<h3>Past disasters within 30 km</h3><ul class="plain">${events.map(({ e, d }) =>
+      `<li><a href="events.html#ev-${esc(e.id)}">${esc(e.title)}</a> <small>${esc(e.dateText || e.date || "")} · ${round1(d)} km</small></li>`).join("")}</ul>` : ""}
+    <h3>Strongest earthquakes within 50 km (M4+, last 30 years)</h3>
+    <ul class="plain" id="rQuakeList"><li class="hint">Loading…</li></ul>
+    <h3>What to do</h3>
+    <ul class="advice">${[...kinds.filter(h => rating(h) > 0), "earthquake"].map(h => `<li><b>${esc(HAZARD_NAMES[h])}.</b> ${esc(ADVICE[h])}</li>`).join("")}</ul>
+    <p class="hint">This report only knows the places in this app's datasets. “Low” means nothing is mapped here, not that the place is safe: many valleys are not surveyed yet. It is not an official hazard assessment.</p>`;
+
+  // --- slow parts: elevation, place name, earthquakes ---
+  fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`).then(r => r.json()).then(j => {
+    if (token === report.token && j.elevation) $("rElev").textContent = `elevation ≈ ${Math.round(j.elevation[0])} m`;
+  }).catch(() => { if (token === report.token) $("rElev").textContent = "elevation unknown"; });
+
+  if (!name) fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=en&lat=${lat}&lon=${lon}`)
+    .then(r => r.json()).then(j => {
+      if (token !== report.token) return;
+      const a = j.address || {};
+      const n = a.village || a.hamlet || a.town || a.city || a.suburb || a.county || a.state;
+      if (n) { $("rName").textContent = "Near " + n; report.at.name = "Near " + n; }
+    }).catch(() => {});
+
+  try {
+    const qs = await quakesNear(lat, lon, 50);
+    if (token !== report.token) return;
+    const big = qs.filter(q => q.mag >= 5).length;
+    $("rQuakes").textContent = `${qs.length} earthquakes of M4+ within 50 km in the last 30 years${big ? `, ${big} of them M5 or stronger` : ""}.`;
+    $("rQuakeList").innerHTML = qs.length ? qs.slice(0, 5).map(q =>
+      `<li><b>M ${q.mag.toFixed(1)}</b> · ${esc(q.place)} <small>${fmtTime(q.time)} · ${round1(distanceKm(lat, lon, q.lat, q.lon))} km away · ${round1(q.depth)} km deep</small></li>`).join("")
+      : '<li class="hint">None in the USGS catalogue.</li>';
+  } catch (_) {
+    if (token !== report.token) return;
+    $("rQuakes").textContent = "";
+    $("rQuakeList").innerHTML = '<li class="hint">Could not reach the USGS catalogue.</li>';
+  }
+}
