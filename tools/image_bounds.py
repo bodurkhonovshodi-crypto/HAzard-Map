@@ -16,6 +16,15 @@ Needs: pip install pillow
 """
 import argparse, json
 from PIL import Image
+
+def web_path(p):
+    """Image path as the app sees it: relative to www/ (so "www/data/overlays/x.png" -> "data/overlays/x.png")."""
+    p = p.replace("\\", "/")
+    for pre in ("./www/", "www/"):
+        if p.startswith(pre):
+            return p[len(pre):]
+    return p
+
 Image.MAX_IMAGE_PIXELS = None
 
 def dms(s):
@@ -47,7 +56,7 @@ def main():
         im = im.resize((a.max_width, round(im.height * a.max_width / im.width)), Image.LANCZOS)
     im.save(a.out_image, quality=82, optimize=True)
 
-    overlay = {"id": a.id, "title": a.title, "image": a.out_image.replace("\\", "/"), "bounds": bounds,
+    overlay = {"id": a.id, "title": a.title, "image": web_path(a.out_image), "bounds": bounds,
                "opacity": 0.85, "attribution": a.attribution, "show": True}
     with open(a.js, "w", encoding="utf-8") as f:
         f.write("// Made by tools/image_bounds.py\nregisterOverlay(" + json.dumps(overlay, ensure_ascii=False, indent=1) + ");\n")

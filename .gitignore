@@ -1,2 +1,5 @@
-.alert-state/
 node_modules/
+*.log
+.DS_Store
+dist-apk/
+.alert-state/

@@ -25,6 +25,15 @@ import argparse, json, math, os, struct, sys
 import numpy as np
 from PIL import Image
 
+def web_path(p):
+    """Image path as the app sees it: relative to www/ (so "www/data/overlays/x.png" -> "data/overlays/x.png")."""
+    p = p.replace("\\", "/")
+    for pre in ("./www/", "www/"):
+        if p.startswith(pre):
+            return p[len(pre):]
+    return p
+
+
 # (min slope, max slope, RGBA colour, legend text)
 CLASSES = [
     (30, 45, (232, 140, 30, 170), "30–45°: avalanche release slopes"),
@@ -222,7 +231,7 @@ def main():
         stats.append(f"{label}: {((slope[valid] >= lo_) & (slope[valid] < hi_)).mean() * 100:.1f}% of the DEM area")
     Image.fromarray(rgba, "RGBA").save(a.out_png, optimize=True)
 
-    overlay = {"id": a.id, "title": a.title, "image": a.out_png.replace("\\", "/"),
+    overlay = {"id": a.id, "title": a.title, "image": web_path(a.out_png),
                "bounds": [[round(south, 7), round(west, 7)], [round(north, 7), round(east, 7)]], "opacity": 1, "show": True,
                "legend": [{"color": "rgba(%d,%d,%d,%.2f)" % (c[0], c[1], c[2], c[3] / 255), "label": l} for _, _, c, l in CLASSES],
                "attribution": "Slope from DEM: " + os.path.basename(a.dem.rstrip("/\\"))}

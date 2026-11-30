@@ -25,6 +25,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const WEB = path.join(ROOT, "www");          // the web app (same files as the website and the Android app)
 const args = new Set(process.argv.slice(2));
 const DRY = args.has("--dry-run") || !process.env.TELEGRAM_BOT_TOKEN;
 const TEST = args.has("--test");
@@ -40,7 +41,7 @@ const ctx = vm.createContext({
   document: { querySelectorAll: () => [], getElementById: () => null },
   location: { pathname: "", search: "", href: "" },
 });
-const run = file => vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx, { filename: file });
+const run = file => vm.runInContext(fs.readFileSync(path.join(WEB, file), "utf8"), ctx, { filename: file });
 for (const f of ["js/i18n.js", "js/registry.js", "js/data-files.js"]) run(f);
 for (const f of vm.runInContext("DATA_FILES", ctx)) run(f);
 for (const f of ["js/rules.js", "js/common.js", "js/quake.js"]) run(f);

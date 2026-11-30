@@ -5,10 +5,10 @@ the story of past disasters, and a "what if" storm simulation.
 
 ## What's new in v6.1: languages and Telegram alerts
 
-- **Tajik and Russian** (`js/i18n.js`): the EN / РУ / ТҶ buttons at the top of every page switch the language; the choice is remembered.
+- **Tajik and Russian** (`www/js/i18n.js`): the EN / РУ / ТҶ buttons at the top of every page switch the language; the choice is remembered.
   The Map page, every alert message, the place report, earthquakes, popups and the 13 valley names are translated.
   The long texts on the Data, Past disasters and Simulation pages are still in English. A link can choose the language: `index.html?lang=tg`.
-  **The translations were made by Claude. Please ask a native Tajik and Russian speaker to read them** (all are in one list in `js/i18n.js`)
+  **The translations were made by Claude. Please ask a native Tajik and Russian speaker to read them** (all are in one list in `www/js/i18n.js`)
   before the alerts go to the public.
 - **Telegram alerts** (`tools/telegram_alerts.mjs` + `.github/workflows/telegram-alerts.yml`): every 30 minutes GitHub checks the forecast and
   the earthquake catalogue with the same rules as the website, and posts to your Telegram channel when a valley goes up to Watch or Warning,
@@ -19,14 +19,14 @@ the story of past disasters, and a "what if" storm simulation.
 
 Ideas taken from HazardHunterPH (Philippines) and Haskoning Twinn hazard maps:
 
-- **Place report** (`js/report.js`, "Report" tab): click anywhere on the map, search a place, or use your phone's position.
+- **Place report** (`www/js/report.js`, "Report" tab): click anywhere on the map, search a place, or use your phone's position.
   The report lists every mapped avalanche, rockfall and mudflow site within 2, 5 or 10 km, whether the point is inside an
   avalanche zone, the current weather alert for that valley, households at risk, past disasters within 30 km, the strongest
   earthquakes within 50 km (USGS, last 30 years), the elevation, and what to do. Print it or copy a link (`index.html?at=37.49,71.55`).
-- **Live earthquakes** (`js/quake.js`, "Quakes" tab): USGS catalogue for GBAO and neighbours, 24 h to 1 year or all M6+ since 1900.
+- **Live earthquakes** (`www/js/quake.js`, "Quakes" tab): USGS catalogue for GBAO and neighbours, 24 h to 1 year or all M6+ since 1900.
   Circle size = magnitude, colour = depth, quakes from the last 24 h pulse. A quake of M4.5+ within 60 km of rockfall or avalanche
   sites in the last 3 days creates an alert (thresholds in `QUAKE_ALERT` at the top of the file).
-- **Search box on the map** (`js/map-tools.js`): sites, villages, valleys, past disasters, coordinates, and any place name from OpenStreetMap.
+- **Search box on the map** (`www/js/map-tools.js`): sites, villages, valleys, past disasters, coordinates, and any place name from OpenStreetMap.
 - **Legend and filters on the map**: switch each hazard type on and off.
 
 ## What was new in v5
@@ -34,38 +34,89 @@ Ideas taken from HazardHunterPH (Philippines) and Haskoning Twinn hazard maps:
 **New design: "field atlas".** Warm map-paper background, ink text, thin rules, Newsreader serif headings,
 IBM Plex Sans for the interface and IBM Plex Mono for small labels. The only strong colours are the alert levels
 (green = Normal, ochre = Watch, red = Warning) and one slate-teal accent for links and selected buttons.
-All colours are at the top of `css/style.css`. The page is now light-only, so maps and printouts look the same everywhere.
+All colours are at the top of `www/css/style.css`. The page is now light-only, so maps and printouts look the same everywhere.
 
 **Fixes**
 
-- **Forecast window** (`js/home.js`): the app now looks at today, tomorrow and the day after. The 3-day snow total is
+- **Forecast window** (`www/js/home.js`): the app now looks at today, tomorrow and the day after. The 3-day snow total is
   checked for every 3-day window ending on those days, so a storm forecast for tomorrow also counts in the 3-day total
   (before, only the past 2 days + today were added up).
-- **Desktop alerts** (`js/home.js`): a valley that drops below Warning can alert again the next time it reaches Warning
+- **Desktop alerts** (`www/js/home.js`): a valley that drops below Warning can alert again the next time it reaches Warning
   (before, each valley could only alert once per page visit).
-- **Saved climate data** (`js/simulate.js`): the 30-year statistics saved in the browser are now tied to each valley's
-  position and altitude in `data/sections.js`. Change a valley there and the Simulation page downloads fresh statistics.
-- **Rockfall above Khorog** (`data/events.js`): marked as `ongoing` (it is the 2020 AKAH survey, not a one-day event);
+- **Saved climate data** (`www/js/simulate.js`): the 30-year statistics saved in the browser are now tied to each valley's
+  position and altitude in `www/data/sections.js`. Change a valley there and the Simulation page downloads fresh statistics.
+- **Rockfall above Khorog** (`www/data/events.js`): marked as `ongoing` (it is the 2020 AKAH survey, not a one-day event);
   its map pin shows • instead of a year.
 - The status line now says honestly that only the temperature is corrected for altitude; rain and snow come from the weather-model grid.
 
 **Privacy:** the lists in `source/damaged_houses/` (residents' names) are **not in this zip**. Keep your own copy
 on your computer if you need to re-run `tools/damage_lists_to_js.py`, and never upload it anywhere public.
 
+## The app versions (Android app + installable web app)
+
+The web app now lives in **`www/`**. The same files run in three ways:
+
+| How | What you do |
+|---|---|
+| **Website** | Open `www/index.html` with Live Server (see below), or host the `www/` folder anywhere. |
+| **Installable web app (PWA)** | Host `www/` on HTTPS (the included GitHub Pages workflow does this). On a phone, open it and choose **Add to Home screen** / **Install app**. The data, photos, pages and the map tiles you have looked at keep working offline. |
+| **Android app** | A real Android app made with [Capacitor](https://capacitorjs.com). Alerts become phone notifications, and download buttons open the Android "save / send" sheet (Files, Drive, Telegram …). |
+
+### Get the Android APK
+
+**Easiest — let GitHub build it.** Every push runs `.github/workflows/android.yml`. Open the repository on GitHub →
+**Actions** → **Android APK** → the latest run → download **pamir-hazard-watch-debug-apk** under *Artifacts*.
+Unzip it, copy `app-debug.apk` to the phone and open it (allow "install unknown apps" once).
+
+**On your own computer** (needs Node 22+ and [Android Studio](https://developer.android.com/studio)):
+
+```
+npm install
+npm run android:sync      # copies www/ into the Android project
+npm run android:open      # opens Android Studio → Run ▶ on a phone or emulator
+```
+
+or build the APK from the command line with `npm run android:apk` (file: `android/app/build/outputs/apk/debug/app-debug.apk`).
+
+**After you change anything in `www/`**, run `npm run build` (updates Leaflet copy and the offline file list in `www/sw.js`)
+and `npx cap sync android` before building the app again.
+
+**For the Google Play Store** you need a signed release build (`.aab`): in Android Studio use *Build → Generate Signed Bundle*,
+and keep the signing key safe — you need the same key for every update. App id: `org.pamirhazardwatch.app` (in `capacitor.config.json`; change it before the first Play Store upload if you want a different one).
+
+**iPhone:** the PWA works on iPhone today (Safari → Share → *Add to Home Screen*). A native iOS app needs a Mac with Xcode:
+`npm install @capacitor/ios && npx cap add ios && npx cap open ios`.
+
+### App files
+
+```
+www/                     the web app (all four pages, data, images)
+www/js/app-shell.js      makes the pages work as PWA and Android app (service worker, phone notifications, saving files)
+www/sw.js                offline cache for the installed web app (file list written by `npm run precache`)
+www/manifest.webmanifest app name, colours and icons for "Add to Home screen"
+www/vendor/leaflet/      Leaflet map library, kept locally so the app works without unpkg.com
+android/                 the Android Studio project (generated by Capacitor; icons in app/src/main/res)
+assets/                  app icon sources (icon.svg); `node scripts/render-icons.cjs` then `npm run icons` remake all icons
+capacitor.config.json    app id, name, notification icon and colour
+```
+
+**Limits of the app version:** alerts are checked while the app is open (as on the website). Alerts when the app is closed
+need the small server from "Ideas for next steps" (it would send push, SMS or Telegram messages).
+
 ## The four pages
 
 | Page | File | What it does |
 |---|---|---|
-| **Map** (home) | `index.html` + `js/home.js` | Big map of all hazard sites. Live forecast for every valley, alerts, layers, open your own GeoJSON/KML/CSV. |
-| **Data** | `data.html` + `js/data-page.js` | Download every dataset as GeoJSON or CSV, the site register, and checked links to boundaries, population, NDVI, DEM, climate, glaciers, earthquakes, OSM. |
-| **Past disasters** | `events.html` + `js/events.js` | Usoi 1911, Dasht 2002, Barsem 2015, the 2015 earthquake, the 2017 avalanche winter, Khorog 2023, Khorog rockfall, Vanj glacier mudflows: map, photos, damage numbers, sources. |
-| **Simulation** | `simulate.html` + `js/simulate.js` | Pick a storm by how often it happens (1 in 2 … 100 years) or type your own numbers; the map shows which valleys and sites would be at risk. |
+| **Map** (home) | `www/index.html` + `www/js/home.js` | Big map of all hazard sites. Live forecast for every valley, alerts, layers, open your own GeoJSON/KML/CSV. |
+| **Data** | `www/data.html` + `www/js/data-page.js` | Download every dataset as GeoJSON or CSV, the site register, and checked links to boundaries, population, NDVI, DEM, climate, glaciers, earthquakes, OSM. |
+| **Past disasters** | `www/events.html` + `www/js/events.js` | Usoi 1911, Dasht 2002, Barsem 2015, the 2015 earthquake, the 2017 avalanche winter, Khorog 2023, Khorog rockfall, Vanj glacier mudflows: map, photos, damage numbers, sources. |
+| **Simulation** | `www/simulate.html` + `www/js/simulate.js` | Pick a storm by how often it happens (1 in 2 … 100 years) or type your own numbers; the map shows which valleys and sites would be at risk. |
 
 ## Open it in Visual Studio Code
 
 1. Unzip the folder and open it in VS Code (**File → Open Folder…**).
 2. Install the **Live Server** extension (Extensions panel, search "Live Server" by Ritwick Dey).
-3. Right-click `index.html` → **Open with Live Server**. The app opens in your browser at `http://127.0.0.1:5500`.
+3. Right-click `www/index.html` → **Open with Live Server**. The app opens in your browser at `http://127.0.0.1:5500`.
 4. Every time you save a file, the browser reloads by itself.
 
 You need internet for the map tiles, the Leaflet library, the forecast and the 30-year climate data.
@@ -105,7 +156,7 @@ source/                 your original files
 2. For every year it takes the biggest day of rain, the biggest day of snow, and the biggest 3 days of snow.
 3. It fits a **Gumbel distribution** to those 30 yearly maxima. That gives the **return level**: how big a storm
    is that comes on average once in T years. Chance in any one year = 1/T; chance in N years = 1 − (1 − 1/T)^N.
-4. That storm goes through the same rules as the Map page (`js/rules.js`). Valleys are coloured on the map;
+4. That storm goes through the same rules as the Map page (`www/js/rules.js`). Valleys are coloured on the map;
    avalanche and rockfall sites light up when the storm can set them off; the list ranks the most dangerous places
    by alert level, households at risk, avalanche volume and zone intensity.
 
@@ -118,13 +169,13 @@ estimating a 100-year storm. It is a teaching and planning tool, not an official
 
 ```
 pip install openpyxl
-python tools/excel_to_js.py "Avalanch_Shugnan.xlsx" data/avalanche_db_shugnan.js --id db-shugnan --title "Avalanche database: Shugnan"
+python tools/excel_to_js.py "Avalanch_Shugnan.xlsx" www/data/avalanche_db_shugnan.js --id db-shugnan --title "Avalanche database: Shugnan"
 ```
 
 ### From a shapefile (points, WGS 84)
 
 ```
-python tools/shp_to_js.py "C:/GIS/mudflows_shugnan" data/mudflows_shugnan.js --id mud-shugnan --title "Mudflow sites, Shugnan" --hazard mudflow
+python tools/shp_to_js.py "C:/GIS/mudflows_shugnan" www/data/mudflows_shugnan.js --id mud-shugnan --title "Mudflow sites, Shugnan" --hazard mudflow
 ```
 
 Write the path **without** `.shp`. If the layer is in UTM, first save it as EPSG:4326 in QGIS.
@@ -136,7 +187,7 @@ I took them from the numbered circles on the AKAH map, so they are **approximate
 If you know better positions, change the numbers in the CSV and run:
 
 ```
-python tools/rockfall_table_to_js.py source/Khorog_rockfall_table_3.2.xlsx source/khorog_rockfall_positions.csv data/rockfall_khorog_2020.js
+python tools/rockfall_table_to_js.py source/Khorog_rockfall_table_3.2.xlsx source/khorog_rockfall_positions.csv www/data/rockfall_khorog_2020.js
 ```
 
 ### A scanned or exported map (JPG/PNG) with a lat/lon grid
@@ -149,7 +200,7 @@ Maps with a UTM grid are not straight in lat/lon; georeference those in QGIS (Ge
 
 ```
 pip install numpy pillow
-python tools/dem_to_slope.py "C:/GIS/my_dem.asc" data/overlays/slope_my_area.png --utm-zone 42 --id slope-my-area --title "Slope classes, my area" --js data/overlay_slope_my_area.js
+python tools/dem_to_slope.py "C:/GIS/my_dem.asc" www/data/overlays/slope_my_area.png --utm-zone 42 --id slope-my-area --title "Slope classes, my area" --js www/data/overlay_slope_my_area.js
 ```
 
 Works with an ESRI ASCII grid (`.asc`) or an ArcInfo grid **folder** (with `hdr.adf`, `dblbnd.adf`, `w001001.adf`, `w001001x.adf`).
@@ -171,7 +222,7 @@ and the damaged parts of the other files, and Yashilkul lake shows up in the rig
 ### KML from Google Earth, ArcGIS or QGIS (points or polygons)
 
 ```
-python tools/kml_to_js.py "source/SHUGNAN_ISHKOSHIM_AV.kml" data/avalanche_zones_shugnan_ishkashim.js --id avz07 --title "Avalanche zones 2017: Panj valley, Khorog to Ishkashim"
+python tools/kml_to_js.py "source/SHUGNAN_ISHKOSHIM_AV.kml" www/data/avalanche_zones_shugnan_ishkashim.js --id avz07 --title "Avalanche zones 2017: Panj valley, Khorog to Ishkashim"
 ```
 
 Polygons are drawn as zone outlines. Attributes are read from the KML (ArcGIS puts them in the popup table).
@@ -179,7 +230,7 @@ Polygons are drawn as zone outlines. Attributes are read from the KML (ArcGIS pu
 ### Damaged houses
 
 ```
-python tools/damage_lists_to_js.py source/damaged_houses/*.xlsx --positions source/village_positions.csv --out data/damaged_houses.js
+python tools/damage_lists_to_js.py source/damaged_houses/*.xlsx --positions source/village_positions.csv --out www/data/damaged_houses.js
 ```
 
 The script counts houses and people per village. It never copies residents' names into the app.
@@ -187,9 +238,9 @@ Villages need a position in `source/village_positions.csv`; 11 of 30 have one no
 Add a line `district_ru,village_ru,lat,lon,source` for each other village and run the script again.
 
 **Privacy:** the Excel lists in `source/damaged_houses/` contain residents' names, so they are not included in this zip.
-Keep them only on your own computer. The app itself (`index.html`, `css`, `js`, `data`) has no names.
+Keep them only on your own computer. The app itself (`www/index.html`, `css`, `js`, `data`) has no names.
 
-### Then add the file to `js/data-files.js`
+### Then add the file to `www/js/data-files.js`
 
 ```js
 const DATA_FILES = [
@@ -203,19 +254,19 @@ Save, and the new data appears on every page: on the map, in the Data page downl
 ### Boundaries, roads, population, glaciers (any GeoJSON)
 
 ```
-python tools/geojson_to_js.py gbao_districts.geojson data/layer_gbao_districts.js --title "GBAO districts" --color "#5b4a8a"
+python tools/geojson_to_js.py gbao_districts.geojson www/data/layer_gbao_districts.js --title "GBAO districts" --color "#5b4a8a"
 ```
 
-Then add `"data/layer_gbao_districts.js"` to `js/data-files.js`. The Data page lists free sources for these.
+Then add `"data/layer_gbao_districts.js"` to `www/js/data-files.js`. The Data page lists free sources for these.
 
 ### A past disaster
 
-Open `data/events.js`, copy one block, change the facts, and put the photos in `images/events/`.
+Open `www/data/events.js`, copy one block, change the facts, and put the photos in `www/images/events/`.
 Write where every number comes from in `sources`.
 
 ### New area?
 
-Sites are put into the nearest section from `data/sections.js` (up to 35 km away).
+Sites are put into the nearest section from `www/data/sections.js` (up to 35 km away).
 For a new valley (for example Bartang or Ishkashim), add one line there with a name and a point in the middle of the valley.
 Sites with no section nearby are still listed but get no weather check.
 
@@ -241,7 +292,7 @@ BotFather answers with a **token** like `123456789:AAH…`. Keep it secret: anyo
 **5. Test it.** GitHub → **Actions → Telegram alerts → Run workflow**, tick *Send a test message*. Your channel should get a test message
 in each language with the current status of all valleys. After that it runs by itself every 30 minutes.
 
-**6. Show the channel on the website:** put its link in `TELEGRAM_CHANNEL` at the top of `js/rules.js`. The Alerts tab then shows a
+**6. Show the channel on the website:** put its link in `TELEGRAM_CHANNEL` at the top of `www/js/rules.js`. The Alerts tab then shows a
 "Get these alerts on Telegram" button.
 
 Good to know:
@@ -256,7 +307,7 @@ Good to know:
 
 1. For each section, the app asks Open-Meteo for snowfall, rain and maximum temperature for the last 2 days and the next 3 days,
    at the altitude set in `forecastAlt_m` (where avalanches start, not the valley floor).
-2. `js/rules.js` turns that into Normal / Watch / Warning:
+2. `www/js/rules.js` turns that into Normal / Watch / Warning:
    - lots of new snow in one day, or over 3 days
    - a warm day after fresh snow (wet-snow avalanches)
    - rain on fresh snow
