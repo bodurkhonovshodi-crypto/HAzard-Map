@@ -33,6 +33,8 @@
       </div>
       <ul class="search-results" id="searchResults" role="listbox" hidden></ul>
     </div>
+    <div class="map-toolbar" id="mapToolbar" role="toolbar" aria-label="Map tools"></div>
+    <button type="button" class="map-note" id="mapNote" hidden></button>
     <div class="map-legend" id="mapLegend">
       <button type="button" class="lg-toggle" aria-expanded="false" data-i18n>Legend &amp; filters</button>
       <div class="lg-body"></div>
@@ -85,6 +87,7 @@
       <div class="chips" id="qChips"></div>
       <ul class="qlist" id="qList"></ul>
       <div class="legend-list" id="qLegend"></div>
+      <p class="hint"><span data-i18n>Most Pamir earthquakes are deep (100–250 km under the Hindu Kush) and are felt less than shallow ones of the same magnitude. Shallow earthquakes near steep slopes can start rockfall and landslides.</span> <a href="https://earthquake.usgs.gov/earthquakes/map/?extent=35.5,66&extent=40.5,77" target="_blank" rel="noopener" data-i18n>USGS map</a></p>
       <p class="hint" data-i18n>Earthquakes cannot be forecast. A strong quake near mapped rockfall or avalanche sites (M 4.5+, within 60 km, last 3 days) creates an alert, because shaking loosens rock and snow.</p>
     </section>
 
@@ -100,6 +103,9 @@
     </section>
 
     <section class="tab" id="tab-layers" hidden>
+      <p class="hint" data-i18n>Tip: right-click (or long-press on a phone) anywhere on the map for a place report.</p>
+      <h3 data-i18n>Show on map</h3>
+      <div id="datasetToggles" class="ds-toggles"></div>
       <h3 data-i18n>What the symbols mean</h3>
       <div class="legend-list">
         <span><i class="sw" style="background:var(--ok)"></i><span data-i18n>Normal</span></span>
@@ -122,6 +128,7 @@
 
     <section class="tab" id="tab-rules" hidden>
       <p class="hint" data-i18n-html>Draft thresholds. Change them here to test, or for good in <code>js/rules.js</code>. Real values should come from specialists and past events.</p>
+      <div class="row-between"><p class="status" id="rulesStatus" role="status"></p><button type="button" class="small" id="rulesReset" data-i18n hidden>Reset to defaults</button></div>
       <div class="rulegrid" id="rulegrid"></div>
     </section>
   </aside>
@@ -136,6 +143,7 @@
 <script src="js/quake.js"></script>
 <script src="js/report.js"></script>
 <script src="js/map-tools.js"></script>
+<script src="js/map-extras.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

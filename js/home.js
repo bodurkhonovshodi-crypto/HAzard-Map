@@ -10,7 +10,7 @@ const state = {
   updated: null,
   notified: new Set(),
 };
-let map, markers, sectionLabels, datasetLayers, layerControl;
+let map, markers, sectionLabels, datasetLayers, layerControl, baseLayers, overlayLayersAll, geoLayersAll;
 
 DATA_READY.then(start);
 
@@ -25,7 +25,10 @@ function start() {
   const overlayLayers = addOverlays(map);
   const geoLayers = addGeoLayers(map);
   sectionLabels = L.layerGroup().addTo(map);
-  layerControl = L.control.layers(made.base, { ...overlayLayers, ...geoLayers, ...drawn.datasetLayers, "Section labels": sectionLabels }, { collapsed: true, position: "topright" }).addTo(map);
+  // Basemaps and layers are switched from the map toolbar and the Layers tab (js/map-extras.js)
+  baseLayers = made.base; overlayLayersAll = overlayLayers; geoLayersAll = geoLayers;
+  layerControl = null;
+  map.zoomControl.setPosition("bottomright");
   fitAll(map);
   buildOverlayControls(overlayLayers);
   buildRules();
@@ -38,6 +41,7 @@ function start() {
   setupQuakes();       // js/quake.js
   setupReport();       // js/report.js
   setupMapTools();     // js/map-tools.js
+  setupMapExtras();    // js/map-extras.js
 
   $("modeLive").addEventListener("click", () => setMode("live"));
   $("modeManual").addEventListener("click", () => setMode("manual"));
@@ -67,7 +71,7 @@ function buildOverlayControls(overlayLayers) {
   const legend = new Map();
   for (const o of OVERLAYS) for (const l of o.legend || []) legend.set(l.label, l.color);
   box.innerHTML = OVERLAYS.map((o, i) => `
-    <label class="opac"><span>${esc(o.title)}</span>
+    <label class="opac"><span class="lg-check"><input type="checkbox" data-ov="${i}" ${o.show !== false ? "checked" : ""}>${esc(o.title)}</span>
       <input type="range" min="0" max="100" value="${Math.round((o.opacity ?? 0.85) * 100)}" data-i="${i}" aria-label="Opacity of ${esc(o.title)}">
     </label>`).join("") +
     `<div class="legend-list">${[...legend].map(([label, color]) => `<span><i class="sw" style="background:${esc(color)}"></i>${esc(label)}</span>`).join("")}</div>`;
@@ -75,17 +79,36 @@ function buildOverlayControls(overlayLayers) {
     const o = OVERLAYS[e.target.dataset.i];
     if (o) overlayLayers[o.title].setOpacity(e.target.value / 100);
   });
+  box.addEventListener("change", e => {
+    const o = OVERLAYS[e.target.dataset.ov];
+    if (o) e.target.checked ? overlayLayers[o.title].addTo(map) : map.removeLayer(overlayLayers[o.title]);
+  });
 }
 
+const RULES_KEY = "phw-thresholds";
+const DEFAULT_THRESHOLDS = { ...THRESHOLDS };
 function buildRules() {
+  try { Object.assign(THRESHOLDS, JSON.parse(localStorage.getItem(RULES_KEY) || "{}")); } catch (_) { /* nothing saved */ }
+  const changed = () => Object.keys(THRESHOLDS).some(k => THRESHOLDS[k] !== DEFAULT_THRESHOLDS[k]);
+  const status = () => { $("rulesStatus").textContent = t(changed() ? "Your changes are saved in this browser." : "Using the default thresholds from js/rules.js."); $("rulesReset").hidden = !changed(); };
   for (const [k, v] of Object.entries(THRESHOLDS)) {
     const l = document.createElement("label");
     l.innerHTML = `${esc(t(RULE_LABELS[k] || k))}<input type="number" step="1" value="${v}" data-k="${k}">`;
     $("rulegrid").appendChild(l);
   }
   $("rulegrid").addEventListener("change", e => {
-    if (e.target.dataset.k) { THRESHOLDS[e.target.dataset.k] = Number(e.target.value) || 0; evaluate(); }
+    if (!e.target.dataset.k) return;
+    THRESHOLDS[e.target.dataset.k] = Number(e.target.value) || 0;
+    try { localStorage.setItem(RULES_KEY, JSON.stringify(THRESHOLDS)); } catch (_) { /* private window */ }
+    status(); evaluate();
   });
+  $("rulesReset").addEventListener("click", () => {
+    Object.assign(THRESHOLDS, DEFAULT_THRESHOLDS);
+    try { localStorage.removeItem(RULES_KEY); } catch (_) { /* ignore */ }
+    $("rulegrid").querySelectorAll("input").forEach(i => { i.value = THRESHOLDS[i.dataset.k]; });
+    status(); evaluate();
+  });
+  status();
 }
 
 function setupUserFiles() {
@@ -254,7 +277,7 @@ function renderAlerts() {
   box.innerHTML = list.map(sec => {
     const r = state.results[sec.id];
     const msg = alertMessage(sec, r, countsIn(sec.id));
-    return `<div class="msg" data-l="${r.level}"><div class="from"><span>${t("Pamir Hazard Watch")}</span><span>${t(state.mode === "live" ? "live" : "test")}</span></div><div class="t">${esc(msg.title)}</div><div>${esc(msg.body)}</div></div>`;
+    return `<div class="msg" data-l="${r.level}"><div class="from"><span>${t("Pamir Hazard Watch")}</span><span>${t(state.mode === "live" ? "live" : "test")}</span></div><div class="t">${esc(msg.title)}</div><div>${esc(msg.body)}</div><button type="button" class="linkbtn" data-zoom="${sec.id}">⌖ ${t("Show on map")}</button></div>`;
   }).join("");
   if (state.mode === "live" && "Notification" in window && Notification.permission === "granted") {
     // A valley that drops below Warning can alert again the next time it reaches Warning.
