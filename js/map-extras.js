@@ -10,6 +10,7 @@
 // One map tile over the Pamirs (zoom 7) as a preview picture for each basemap
 const BASEMAP_THUMBS = {
   "Topographic": "https://a.tile.opentopomap.org/7/89/49.png",
+  "Terrain": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/7/49/89",
   "Street map": "https://tile.openstreetmap.org/7/89/49.png",
   "Satellite": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/7/49/89",
 };

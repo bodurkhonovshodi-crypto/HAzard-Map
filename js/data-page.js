@@ -139,3 +139,15 @@ function buildSources() {
     <p class="how"><b>Add it:</b> ${esc(s.how)}</p>
   </div>`).join("");
 }
+
+// ---------- downloads go through a free account (the Floot app at ACCOUNT_URL) ----------
+// Every download button on this page leads to the sign-in page; after signing in, people
+// land on the account site's Data page and download there.
+document.querySelectorAll(".signin-link").forEach(a => { a.href = SIGN_IN_URL; });
+document.addEventListener("click", e => {
+  const el = e.target.closest("#downloads button, #downloads a[download], #dlFiltered");
+  if (!el) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  location.href = SIGN_IN_URL;
+}, true);
+
