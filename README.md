@@ -3,7 +3,19 @@
 A web app about natural hazards in Gorno-Badakhshan: a live hazard map with weather warnings, all the data to download,
 the story of past disasters, and a "what if" storm simulation.
 
-## What's new in v6
+## What's new in v6.1: languages and Telegram alerts
+
+- **Tajik and Russian** (`js/i18n.js`): the EN / РУ / ТҶ buttons at the top of every page switch the language; the choice is remembered.
+  The Map page, every alert message, the place report, earthquakes, popups and the 13 valley names are translated.
+  The long texts on the Data, Past disasters and Simulation pages are still in English. A link can choose the language: `index.html?lang=tg`.
+  **The translations were made by Claude. Please ask a native Tajik and Russian speaker to read them** (all are in one list in `js/i18n.js`)
+  before the alerts go to the public.
+- **Telegram alerts** (`tools/telegram_alerts.mjs` + `.github/workflows/telegram-alerts.yml`): every 30 minutes GitHub checks the forecast and
+  the earthquake catalogue with the same rules as the website, and posts to your Telegram channel when a valley goes up to Watch or Warning,
+  when a strong earthquake hits near rockfall or avalanche sites, a reminder once a day while an alert lasts, and "all clear" when it ends.
+  One message in Tajik, one in Russian. No server needed. Setup: see **Telegram alerts** below.
+
+## What was new in v6
 
 Ideas taken from HazardHunterPH (Philippines) and Haskoning Twinn hazard maps:
 
@@ -206,6 +218,39 @@ Write where every number comes from in `sources`.
 Sites are put into the nearest section from `data/sections.js` (up to 35 km away).
 For a new valley (for example Bartang or Ishkashim), add one line there with a name and a point in the middle of the valley.
 Sites with no section nearby are still listed but get no weather check.
+
+## Telegram alerts
+
+The alerts run for free on GitHub Actions, so nobody needs to keep the page open.
+
+**1. Make a bot.** In Telegram, open **@BotFather**, send `/newbot`, choose a name (e.g. "Pamir Hazard Watch") and a username ending in `bot`.
+BotFather answers with a **token** like `123456789:AAH…`. Keep it secret: anyone with it can post as your bot.
+
+**2. Make a channel** (Telegram → New Channel), for example `@pamir_hazard_watch`, make it public, and add your bot as an
+**administrator** with the right to post messages. For a private channel or a group, the chat id is a number like `-1001234567890`
+(forward a message from it to **@userinfobot** to see it).
+
+**3. Give GitHub the secrets.** In the GitHub repository: **Settings → Secrets and variables → Actions**
+- *Secrets* → **New repository secret**: `TELEGRAM_BOT_TOKEN` = the token, and `TELEGRAM_CHAT_ID` = `@pamir_hazard_watch`
+  (several chats: separate them with commas).
+- *Variables* (optional): `ALERT_LANGS` = `tg,ru` (default) or e.g. `tg,ru,en`; `SITE_URL` = the address of your published website,
+  so each message ends with a link to the map.
+
+**4. Merge into the main branch.** GitHub only runs scheduled jobs from the default branch.
+
+**5. Test it.** GitHub → **Actions → Telegram alerts → Run workflow**, tick *Send a test message*. Your channel should get a test message
+in each language with the current status of all valleys. After that it runs by itself every 30 minutes.
+
+**6. Show the channel on the website:** put its link in `TELEGRAM_CHANNEL` at the top of `js/rules.js`. The Alerts tab then shows a
+"Get these alerts on Telegram" button.
+
+Good to know:
+- It sends only when something changes (up to Watch/Warning, a new strong earthquake, all clear) plus one reminder a day while an alert lasts.
+  What was already sent is kept in the Actions cache. If the cache is cleared, current alerts are sent once more.
+- To try it on your computer without sending anything: `node tools/telegram_alerts.mjs --dry-run` (Node 18+).
+- GitHub may start scheduled runs a few minutes late, and it pauses schedules in a repository with no commits for 60 days
+  (Actions shows a button to turn it back on).
+- The thresholds are still drafts. Agree them with KChS / specialists before telling people to rely on the channel.
 
 ## How the warning works
 

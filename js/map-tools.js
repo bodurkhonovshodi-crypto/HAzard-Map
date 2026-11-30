@@ -13,10 +13,10 @@ function setupMapTools() {
 // ---------- search ----------
 function searchIndex() {
   const items = [];
-  for (const s of SITES) if (s.hasLocation) items.push({ kind: HAZARD_NAMES[s.hazard] || "Site", label: s.name + (s.place && s.place !== s.name ? " · " + s.place : ""),
+  for (const s of SITES) if (s.hasLocation) items.push({ kind: HAZARD_NAMES[s.hazard] || t("Site"), label: s.name + (s.place && s.place !== s.name ? " · " + s.place : ""),
     text: [s.name, s.place, s.place_ru, s.district, s.jamoat].filter(Boolean).join(" ").toLowerCase(), lat: s.lat, lon: s.lon, site: s.id });
-  for (const sec of SECTIONS) items.push({ kind: "Valley", label: sec.name, text: sec.name.toLowerCase(), lat: sec.lat, lon: sec.lon });
-  for (const e of EVENTS) if (typeof e.lat === "number") items.push({ kind: "Past disaster", label: e.title, text: [e.title, e.place].join(" ").toLowerCase(), lat: e.lat, lon: e.lon });
+  for (const sec of SECTIONS) items.push({ kind: t("Valley"), label: nameIn(LANG, sec), text: [sec.name, sec.name_ru, sec.name_tg].filter(Boolean).join(" ").toLowerCase(), lat: sec.lat, lon: sec.lon });
+  for (const e of EVENTS) if (typeof e.lat === "number") items.push({ kind: t("Past disaster"), label: e.title, text: [e.title, e.place].join(" ").toLowerCase(), lat: e.lat, lon: e.lon });
   return items;
 }
 
@@ -33,7 +33,7 @@ function setupSearch() {
     if (!r) return;
     input.value = r.label; results = []; show();
     if (r.site) { map.setView([r.lat, r.lon], 13); setTimeout(() => markers.get(r.site)?.openPopup(), 300); }
-    else openReport(r.lat, r.lon, r.kind === "Coordinates" ? undefined : r.label);
+    else openReport(r.lat, r.lon, r.coords ? undefined : r.label);
   };
 
   input.addEventListener("input", () => {
@@ -41,7 +41,7 @@ function setupSearch() {
     active = -1;
     if (q.length < 2) { results = []; show(); return; }
     const coord = q.match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/);
-    if (coord) { results = [{ kind: "Coordinates", label: `${coord[1]}, ${coord[2]}`, lat: +coord[1], lon: +coord[2] }]; show(); return; }
+    if (coord) { results = [{ kind: t("Coordinates"), coords: true, label: `${coord[1]}, ${coord[2]}`, lat: +coord[1], lon: +coord[2] }]; show(); return; }
     const words = q.split(/\s+/);
     const score = it => it.label.toLowerCase().startsWith(q) ? 0 : (" " + it.text).includes(" " + words[0]) ? 1 : 2;
     results = index.filter(it => words.every(w => it.text.includes(w))).sort((a, b) => score(a) - score(b)).slice(0, 8);
@@ -50,10 +50,10 @@ function setupSearch() {
     const token = ++osmToken;
     timer = setTimeout(async () => {   // also ask OpenStreetMap for village names that are not in our data
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=en&countrycodes=tj,af&viewbox=66.5,40.2,76.5,36&q=${encodeURIComponent(q)}`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=${LANG},en&countrycodes=tj,af&viewbox=66.5,40.2,76.5,36&q=${encodeURIComponent(q)}`);
         const j = await res.json();
         if (token !== osmToken) return;
-        results = results.concat(j.map(p => ({ kind: "Place (OSM)", label: p.display_name.split(",").slice(0, 3).join(","), lat: +p.lat, lon: +p.lon }))).slice(0, 12);
+        results = results.concat(j.map(p => ({ kind: t("Place (OSM)"), label: p.display_name.split(",").slice(0, 3).join(","), lat: +p.lat, lon: +p.lon }))).slice(0, 12);
         show();
       } catch (_) { /* offline: local results only */ }
     }, 450);
@@ -77,15 +77,15 @@ function setupLegend() {
   const box = $("mapLegend");
   const counts = {};
   for (const s of SITES) if (s.hasLocation) counts[s.hazard] = (counts[s.hazard] || 0) + 1;
-  const label = { earthquake: "Earthquake damage" };
+  const label = { earthquake: t("Earthquake damage") };
   box.querySelector(".lg-body").innerHTML = `
-    <div class="lg-title">Alert level</div>
-    <div class="lg-row"><span><i class="sw" style="background:var(--ok)"></i>Normal</span><span><i class="sw" style="background:var(--warn)"></i>Watch</span><span><i class="sw" style="background:var(--crit)"></i>Warning</span></div>
-    <div class="lg-title">Show on map</div>
+    <div class="lg-title">${t("Alert level")}</div>
+    <div class="lg-row"><span><i class="sw" style="background:var(--ok)"></i>${LEVEL_NAMES[0]}</span><span><i class="sw" style="background:var(--warn)"></i>${LEVEL_NAMES[1]}</span><span><i class="sw" style="background:var(--crit)"></i>${LEVEL_NAMES[2]}</span></div>
+    <div class="lg-title">${t("Show on map")}</div>
     ${Object.entries(counts).map(([h, n]) => `<label class="lg-check"><input type="checkbox" data-h="${h}" checked><i class="dot" style="background:${HAZARD_COLORS[h] || "#555"}"></i>${esc(label[h] || HAZARD_NAMES[h] || h)} <small>${n}</small></label>`).join("")}
-    <label class="lg-check"><input type="checkbox" data-h="quakes" checked><i class="dot" style="background:#b8432c"></i>Earthquakes (live)</label>
-    <div class="lg-title">Earthquake depth</div>
-    <div class="lg-row">${QUAKE_DEPTHS.map(d => `<span><i class="sw round" style="background:${d[1]}"></i>${d[2].split(",")[0]}</span>`).join("")}</div>`;
+    <label class="lg-check"><input type="checkbox" data-h="quakes" checked><i class="dot" style="background:#b8432c"></i>${t("Earthquakes (live)")}</label>
+    <div class="lg-title">${t("Earthquake depth")}</div>
+    <div class="lg-row">${QUAKE_DEPTHS.map(d => `<span><i class="sw round" style="background:${d[1]}"></i>${t(d[2]).split(",")[0]}</span>`).join("")}</div>`;
   box.addEventListener("change", e => {
     const h = e.target.dataset.h; if (!h) return;
     if (h === "quakes") { e.target.checked ? quake.layer.addTo(map) : map.removeLayer(quake.layer); return; }

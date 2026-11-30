@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/i18n.js"></script>
 </head>
 <body class="page-home">
 
@@ -28,12 +29,12 @@
     <div class="map-tools" id="mapTools">
       <div class="search">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 13 L18 18" stroke="currentColor" stroke-width="1.6"/></svg>
-        <input id="mapSearch" type="search" placeholder="Search a village, site, valley or 37.49, 71.55" autocomplete="off" aria-label="Search the map" aria-controls="searchResults">
+        <input id="mapSearch" type="search" placeholder="Search a village, site, valley or 37.49, 71.55" data-i18n-placeholder autocomplete="off" aria-label="Search the map" aria-controls="searchResults">
       </div>
       <ul class="search-results" id="searchResults" role="listbox" hidden></ul>
     </div>
     <div class="map-legend" id="mapLegend">
-      <button type="button" class="lg-toggle" aria-expanded="false">Legend &amp; filters</button>
+      <button type="button" class="lg-toggle" aria-expanded="false" data-i18n>Legend &amp; filters</button>
       <div class="lg-body"></div>
     </div>
   </div>
@@ -42,20 +43,20 @@
     <div class="drawer-head">
       <div class="chips" id="chips"></div>
       <div class="tabs" role="tablist">
-        <button role="tab" type="button" data-tab="weather" aria-selected="true">Weather</button>
-        <button role="tab" type="button" data-tab="alerts" aria-selected="false">Alerts <b id="alertCount"></b></button>
-        <button role="tab" type="button" data-tab="quakes" aria-selected="false">Quakes</button>
-        <button role="tab" type="button" data-tab="report" aria-selected="false">Report</button>
-        <button role="tab" type="button" data-tab="layers" aria-selected="false">Layers</button>
-        <button role="tab" type="button" data-tab="rules" aria-selected="false">Rules</button>
+        <button role="tab" type="button" data-tab="weather" aria-selected="true" data-i18n>Weather</button>
+        <button role="tab" type="button" data-tab="alerts" aria-selected="false"><span data-i18n>Alerts</span> <b id="alertCount"></b></button>
+        <button role="tab" type="button" data-tab="quakes" aria-selected="false" data-i18n>Quakes</button>
+        <button role="tab" type="button" data-tab="report" aria-selected="false" data-i18n>Report</button>
+        <button role="tab" type="button" data-tab="layers" aria-selected="false" data-i18n>Layers</button>
+        <button role="tab" type="button" data-tab="rules" aria-selected="false" data-i18n>Rules</button>
       </div>
     </div>
 
     <section class="tab" id="tab-weather">
       <div class="row-between">
         <div class="toggle" role="group" aria-label="Weather source">
-          <button id="modeLive" type="button">Live forecast</button>
-          <button id="modeManual" type="button">Test scenario</button>
+          <button id="modeLive" type="button" data-i18n>Live forecast</button>
+          <button id="modeManual" type="button" data-i18n>Test scenario</button>
         </div>
       </div>
       <p class="status" id="status"></p>
@@ -65,9 +66,10 @@
 
     <section class="tab" id="tab-alerts" hidden>
       <div class="row-between">
-        <p class="status">What people in each area would receive.</p>
-        <button class="small" id="notifyBtn" type="button">Turn on desktop alerts</button>
+        <p class="status" data-i18n>What people in each area would receive.</p>
+        <button class="small" id="notifyBtn" type="button" data-i18n>Turn on desktop alerts</button>
       </div>
+      <a class="btn tg-link" id="tgLink" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 2.8 10.7c-1 .4-1 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.2-1.6z" fill="currentColor"/></svg><span data-i18n>Get these alerts on Telegram</span></a>
       <div class="alerts" id="quakeAlerts"></div>
       <div class="alerts" id="alerts"></div>
     </section>
@@ -75,7 +77,7 @@
     <section class="tab" id="tab-quakes" hidden>
       <div class="toggle" role="group" aria-label="Time period" id="qPeriod"></div>
       <div class="row-between">
-        <label class="check">Magnitude at least
+        <label class="check"><span data-i18n>Magnitude at least</span>
           <select id="qMag"><option value="2.5" selected>2.5</option><option value="3.5">3.5</option><option value="4.5">4.5</option><option value="5.5">5.5</option></select>
         </label>
       </div>
@@ -83,43 +85,43 @@
       <div class="chips" id="qChips"></div>
       <ul class="qlist" id="qList"></ul>
       <div class="legend-list" id="qLegend"></div>
-      <p class="hint">Earthquakes cannot be forecast. A strong quake near mapped rockfall or avalanche sites (M 4.5+, within 60 km, last 3 days) creates an alert, because shaking loosens rock and snow.</p>
+      <p class="hint" data-i18n>Earthquakes cannot be forecast. A strong quake near mapped rockfall or avalanche sites (M 4.5+, within 60 km, last 3 days) creates an alert, because shaking loosens rock and snow.</p>
     </section>
 
     <section class="tab" id="tab-report" hidden>
       <div class="report-intro noprint">
-        <p class="status"><b>Click anywhere on the map</b> while this tab is open, or search a place above the map, to see every mapped hazard around that point.</p>
+        <p class="status" data-i18n-html><b>Click anywhere on the map</b> while this tab is open, or search a place above the map, to see every mapped hazard around that point.</p>
         <div class="row-between">
           <div class="toggle" role="group" aria-label="Search radius" id="rRadius"></div>
-          <button type="button" class="small" id="rLocate">Use my position</button>
+          <button type="button" class="small" id="rLocate" data-i18n>Use my position</button>
         </div>
       </div>
-      <div id="rBody"><p class="empty">No place chosen yet.</p></div>
+      <div id="rBody"><p class="empty" data-i18n>No place chosen yet.</p></div>
     </section>
 
     <section class="tab" id="tab-layers" hidden>
-      <h3>What the symbols mean</h3>
+      <h3 data-i18n>What the symbols mean</h3>
       <div class="legend-list">
-        <span><i class="sw" style="background:var(--ok)"></i>Normal</span>
-        <span><i class="sw" style="background:var(--warn)"></i>Watch</span>
-        <span><i class="sw" style="background:var(--crit)"></i>Warning</span>
-        <span><i class="ring thin"></i>Road survey avalanche site</span>
-        <span><i class="ring thick"></i>Village database avalanche (size = snow volume)</span>
-        <span><i class="zonebox"></i>Avalanche zone outline (KML)</span>
-        <span><i class="diamond"></i>Rockfall zone (Khorog)</span>
-        <span><i class="dmgbox"></i>Village with damaged houses (number of houses)</span>
-        <span><i class="pastbox"></i>Past mudflow, approximate area</span>
+        <span><i class="sw" style="background:var(--ok)"></i><span data-i18n>Normal</span></span>
+        <span><i class="sw" style="background:var(--warn)"></i><span data-i18n>Watch</span></span>
+        <span><i class="sw" style="background:var(--crit)"></i><span data-i18n>Warning</span></span>
+        <span><i class="ring thin"></i><span data-i18n>Road survey avalanche site</span></span>
+        <span><i class="ring thick"></i><span data-i18n>Village database avalanche (size = snow volume)</span></span>
+        <span><i class="zonebox"></i><span data-i18n>Avalanche zone outline (KML)</span></span>
+        <span><i class="diamond"></i><span data-i18n>Rockfall zone (Khorog)</span></span>
+        <span><i class="dmgbox"></i><span data-i18n>Village with damaged houses (number of houses)</span></span>
+        <span><i class="pastbox"></i><span data-i18n>Past mudflow, approximate area</span></span>
       </div>
-      <h3>Map images</h3>
+      <h3 data-i18n>Map images</h3>
       <div id="overlayControls" class="overlay-controls"></div>
-      <h3>Open your own file</h3>
+      <h3 data-i18n>Open your own file</h3>
       <p class="hint">GeoJSON, KML or CSV with <code>lat</code> and <code>lon</code> columns. It is shown only in your browser and is not saved. To keep it, use <code>tools/geojson_to_js.py</code> (see the Data page).</p>
       <input type="file" id="userFile" accept=".geojson,.json,.kml,.csv,.txt" multiple>
       <ul class="userfiles" id="userFiles"></ul>
     </section>
 
     <section class="tab" id="tab-rules" hidden>
-      <p class="hint">Draft thresholds. Change them here to test, or for good in <code>js/rules.js</code>. Real values should come from specialists and past events.</p>
+      <p class="hint" data-i18n-html>Draft thresholds. Change them here to test, or for good in <code>js/rules.js</code>. Real values should come from specialists and past events.</p>
       <div class="rulegrid" id="rulegrid"></div>
     </section>
   </aside>

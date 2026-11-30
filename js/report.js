@@ -19,7 +19,7 @@ const ADVICE = {
   flood: "Keep valuables above the highest past flood mark. In summer, when glaciers melt fast, stay away from the river bank.",
 };
 
-const levelWord = ["Low", "Moderate", "High"];
+const levelWord = ["Low", "Moderate", "High"].map(x => t(x));
 
 function pointInRing(lat, lon, ring) {
   let inside = false;
@@ -40,10 +40,10 @@ function setupReport() {
   });
   $("rLocate").addEventListener("click", () => {
     if (!navigator.geolocation) return;
-    $("rLocate").textContent = "Finding you…";
+    $("rLocate").textContent = t("Finding you…");
     navigator.geolocation.getCurrentPosition(
-      p => { $("rLocate").textContent = "Use my position"; openReport(p.coords.latitude, p.coords.longitude, "Your position"); },
-      () => { $("rLocate").textContent = "Position not available"; }, { timeout: 10000 });
+      p => { $("rLocate").textContent = t("Use my position"); openReport(p.coords.latitude, p.coords.longitude, t("Your position")); },
+      () => { $("rLocate").textContent = t("Position not available"); }, { timeout: 10000 });
   });
   map.on("click", e => {
     if ($("tab-report").hidden) return;
@@ -66,7 +66,7 @@ function setupReport() {
     if (e.target.id === "rPrint") { document.body.classList.add("printing-report"); window.print(); document.body.classList.remove("printing-report"); }
     if (e.target.id === "rCopy") {
       const url = location.href.split("?")[0] + `?at=${report.at.lat.toFixed(5)},${report.at.lon.toFixed(5)}`;
-      navigator.clipboard?.writeText(url).then(() => { e.target.textContent = "Link copied"; setTimeout(() => e.target.textContent = "Copy link", 1600); });
+      navigator.clipboard?.writeText(url).then(() => { e.target.textContent = t("Link copied"); setTimeout(() => e.target.textContent = t("Copy link"), 1600); });
     }
   });
   const at = new URLSearchParams(location.search).get("at");
@@ -113,63 +113,64 @@ async function makeReport(lat, lon, name) {
   const rows = kinds.map(h => {
     const list = byHazard[h];
     let text;
-    if (h === "avalanche" && insideZones.length) text = `<b>Inside a mapped avalanche zone</b> (${esc(insideZones[0].name)}${insideZones[0].attrs?.Intensity ? ", intensity " + esc(insideZones[0].attrs.Intensity.toLowerCase()) : ""}).`;
-    else if (list) text = `${list.length} mapped within ${km} km, nearest ${list[0].d < 1 ? Math.round(list[0].d * 1000) + " m" : round1(list[0].d) + " km"} (${esc(list[0].s.name)}).`;
-    else text = `None mapped within ${km} km.`;
+    if (h === "avalanche" && insideZones.length) text = `<b>${t("Inside a mapped avalanche zone")}</b> (${esc(insideZones[0].name)}${insideZones[0].attrs?.Intensity ? ", " + t("intensity") + " " + esc(insideZones[0].attrs.Intensity.toLowerCase()) : ""}).`;
+    else if (list) text = esc(t("{n} mapped within {km} km, nearest {d} ({name}).", { n: list.length, km,
+      d: list[0].d < 1 ? Math.round(list[0].d * 1000) + " m" : round1(list[0].d) + " km", name: list[0].s.name }));
+    else text = esc(t("None mapped within {km} km.", { km }));
     return hazardRow(h, rating(h), text);
-  }).join("") + hazardRow("earthquake", 2, `The whole Pamir is a high earthquake zone. <span id="rQuakes">Checking the USGS catalogue…</span>`);
+  }).join("") + hazardRow("earthquake", 2, `${t("The whole Pamir is a high earthquake zone.")} <span id="rQuakes">${t("Checking the USGS catalogue…")}</span>`);
 
   $("rBody").innerHTML = `
     <div class="report-head">
-      <div><div class="eyebrow">Place report</div>
-      <h2 id="rName">${esc(name || "Selected point")}</h2>
-      <div class="sec-sub">${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E · <span id="rElev">elevation …</span></div></div>
-      <div class="dl-actions noprint"><button type="button" class="small" id="rPrint">Print / PDF</button><button type="button" class="small" id="rCopy">Copy link</button></div>
+      <div><div class="eyebrow">${t("Place report")}</div>
+      <h2 id="rName">${esc(name || t("Selected point"))}</h2>
+      <div class="sec-sub">${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E · <span id="rElev">${t("elevation …")}</span></div></div>
+      <div class="dl-actions noprint"><button type="button" class="small" id="rPrint">${t("Print / PDF")}</button><button type="button" class="small" id="rCopy">${t("Copy link")}</button></div>
     </div>
-    ${wr && sec ? `<div class="msg" data-l="${wr.level}" style="${wr.level ? "" : "border-left-color:var(--ok)"}"><div class="from"><span>Weather now · ${esc(sec.name)}</span><span>${state.mode === "live" ? "live" : "test"}</span></div>
-      <div class="t" style="${wr.level ? "" : "color:var(--ok)"}">${LEVEL_NAMES[wr.level]}</div><div>${wr.reasons.length ? esc(wr.reasons.join("; ")) + "." : "No weather rule is triggered for this valley."}</div></div>`
-      : `<p class="hint">This point is more than ${SECTION_MAX_KM} km from any valley in the weather check, so there is no forecast alert for it.</p>`}
+    ${wr && sec ? `<div class="msg" data-l="${wr.level}" style="${wr.level ? "" : "border-left-color:var(--ok)"}"><div class="from"><span>${t("Weather now")} · ${esc(nameIn(LANG, sec))}</span><span>${t(state.mode === "live" ? "live" : "test")}</span></div>
+      <div class="t" style="${wr.level ? "" : "color:var(--ok)"}">${LEVEL_NAMES[wr.level]}</div><div>${wr.reasons.length ? esc(wr.reasons.join("; ")) + "." : t("No weather rule is triggered for this valley.")}</div></div>`
+      : `<p class="hint">${t("This point is more than {km} km from any valley in the weather check, so there is no forecast alert for it.", { km: SECTION_MAX_KM })}</p>`}
     <table class="report-table"><tbody>${rows}</tbody></table>
     <div class="facts mini">
-      <div class="fact"><b>${near.length}</b><span>mapped hazard places within ${km} km</span></div>
-      <div class="fact"><b>${households || "–"}</b><span>households at risk (mapped sites)</span></div>
-      <div class="fact"><b>${damaged || "–"}</b><span>houses damaged in past events</span></div>
+      <div class="fact"><b>${near.length}</b><span>${t("mapped hazard places within {km} km", { km })}</span></div>
+      <div class="fact"><b>${households || "–"}</b><span>${t("households at risk (mapped sites)")}</span></div>
+      <div class="fact"><b>${damaged || "–"}</b><span>${t("houses damaged in past events")}</span></div>
     </div>
-    ${near.length ? `<h3>Nearest places</h3><ol class="rank">${near.slice(0, 12).map(x => `
+    ${near.length ? `<h3>${t("Nearest places")}</h3><ol class="rank">${near.slice(0, 12).map(x => `
       <li data-site="${esc(x.s.id)}"><i class="dot" style="background:${HAZARD_COLORS[x.s.hazard] || "#555"}"></i><span>${esc(x.s.name)}${x.s.place && x.s.place !== x.s.name ? " · " + esc(x.s.place) : ""} <small>${esc(datasetLabel(x.s.dataset))}</small></span><small>${x.d < 1 ? Math.round(x.d * 1000) + " m" : round1(x.d) + " km"}</small></li>`).join("")}</ol>
-      ${near.length > 12 ? `<p class="hint">And ${near.length - 12} more. Make the circle smaller to see only the closest.</p>` : ""}` : ""}
-    ${events.length ? `<h3>Past disasters within 30 km</h3><ul class="plain">${events.map(({ e, d }) =>
+      ${near.length > 12 ? `<p class="hint">${t("And {n} more. Make the circle smaller to see only the closest.", { n: near.length - 12 })}</p>` : ""}` : ""}
+    ${events.length ? `<h3>${t("Past disasters within 30 km")}</h3><ul class="plain">${events.map(({ e, d }) =>
       `<li><a href="events.html#ev-${esc(e.id)}">${esc(e.title)}</a> <small>${esc(e.dateText || e.date || "")} · ${round1(d)} km</small></li>`).join("")}</ul>` : ""}
-    <h3>Strongest earthquakes within 50 km (M4+, last 30 years)</h3>
-    <ul class="plain" id="rQuakeList"><li class="hint">Loading…</li></ul>
-    <h3>What to do</h3>
-    <ul class="advice">${[...kinds.filter(h => rating(h) > 0), "earthquake"].map(h => `<li><b>${esc(HAZARD_NAMES[h])}.</b> ${esc(ADVICE[h])}</li>`).join("")}</ul>
-    <p class="hint">This report only knows the places in this app's datasets. “Low” means nothing is mapped here, not that the place is safe: many valleys are not surveyed yet. It is not an official hazard assessment.</p>`;
+    <h3>${t("Strongest earthquakes within 50 km (M4+, last 30 years)")}</h3>
+    <ul class="plain" id="rQuakeList"><li class="hint">${t("Loading…")}</li></ul>
+    <h3>${t("What to do")}</h3>
+    <ul class="advice">${[...kinds.filter(h => rating(h) > 0), "earthquake"].map(h => `<li><b>${esc(HAZARD_NAMES[h])}.</b> ${esc(t(ADVICE[h]))}</li>`).join("")}</ul>
+    <p class="hint">${t("This report only knows the places in this app's datasets. “Low” means nothing is mapped here, not that the place is safe: many valleys are not surveyed yet. It is not an official hazard assessment.")}</p>`;
 
   // --- slow parts: elevation, place name, earthquakes ---
   fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`).then(r => r.json()).then(j => {
-    if (token === report.token && j.elevation) $("rElev").textContent = `elevation ≈ ${Math.round(j.elevation[0])} m`;
-  }).catch(() => { if (token === report.token) $("rElev").textContent = "elevation unknown"; });
+    if (token === report.token && j.elevation) $("rElev").textContent = t("elevation ≈ {n} m", { n: Math.round(j.elevation[0]) });
+  }).catch(() => { if (token === report.token) $("rElev").textContent = t("elevation unknown"); });
 
-  if (!name) fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=en&lat=${lat}&lon=${lon}`)
+  if (!name) fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=${LANG},en&lat=${lat}&lon=${lon}`)
     .then(r => r.json()).then(j => {
       if (token !== report.token) return;
       const a = j.address || {};
       const n = a.village || a.hamlet || a.town || a.city || a.suburb || a.county || a.state;
-      if (n) { $("rName").textContent = "Near " + n; report.at.name = "Near " + n; }
+      if (n) { report.at.name = t("Near {place}", { place: n }); $("rName").textContent = report.at.name; }
     }).catch(() => {});
 
   try {
     const qs = await quakesNear(lat, lon, 50);
     if (token !== report.token) return;
     const big = qs.filter(q => q.mag >= 5).length;
-    $("rQuakes").textContent = `${qs.length} earthquakes of M4+ within 50 km in the last 30 years${big ? `, ${big} of them M5 or stronger` : ""}.`;
+    $("rQuakes").textContent = t("{n} earthquakes of M4+ within 50 km in the last 30 years", { n: qs.length }) + (big ? t(", {n} of them M5 or stronger", { n: big }) : "") + ".";
     $("rQuakeList").innerHTML = qs.length ? qs.slice(0, 5).map(q =>
-      `<li><b>M ${q.mag.toFixed(1)}</b> · ${esc(q.place)} <small>${fmtTime(q.time)} · ${round1(distanceKm(lat, lon, q.lat, q.lon))} km away · ${round1(q.depth)} km deep</small></li>`).join("")
-      : '<li class="hint">None in the USGS catalogue.</li>';
+      `<li><b>M ${q.mag.toFixed(1)}</b> · ${esc(q.place)} <small>${fmtTime(q.time)} · ${t("{d} km away", { d: round1(distanceKm(lat, lon, q.lat, q.lon)) })} · ${t("{d} km deep", { d: round1(q.depth) })}</small></li>`).join("")
+      : `<li class="hint">${t("None in the USGS catalogue.")}</li>`;
   } catch (_) {
     if (token !== report.token) return;
     $("rQuakes").textContent = "";
-    $("rQuakeList").innerHTML = '<li class="hint">Could not reach the USGS catalogue.</li>';
+    $("rQuakeList").innerHTML = `<li class="hint">${t("Could not reach the USGS catalogue.")}</li>`;
   }
 }

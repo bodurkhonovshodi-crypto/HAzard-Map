@@ -405,3 +405,30 @@ pre.cmd { margin: 0; background: var(--ink); color: #e9e3d4; border-radius: var(
   body.printing-report .home { display: block; height: auto; }
   body.printing-report .tab { overflow: visible; }
 }
+
+/* ---------- v6: language switch, Cyrillic headings, Telegram link ---------- */
+.langs { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--sheet); flex: none; }
+.langs button { border: 0; background: none; font: 500 11.5px var(--mono); letter-spacing: .04em; color: var(--muted); padding: 5px 8px; }
+.langs button + button { border-left: 1px solid var(--line); }
+.langs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.topbar .nav { margin-left: auto; }
+html.cyr { --display: "Noto Serif", Georgia, serif; }
+html.cyr h1, html.cyr h2, html.cyr h3, html.cyr .brand-text b { letter-spacing: -.015em; }
+html.cyr .brand-text b { font-size: 19px; }
+.tg-link { justify-self: start; background: #2a8bc6; border-color: #2a8bc6; color: #fff; }
+.tg-link:hover { background: #2379ad; }
+.tg-link svg { width: 16px; height: 16px; }
+@media (max-width: 640px) {
+  .langs { position: absolute; top: 10px; right: max(12px, env(safe-area-inset-right, 0px)); }
+  .topbar { position: relative; }
+}
+/* longer Russian/Tajik words: tabs wrap onto a second line instead of hiding */
+.tabs { flex-wrap: wrap; overflow: visible; }
+@media (max-width: 640px) {
+  .brand { max-width: calc(100% - 128px); }
+  .brand-text b { overflow: hidden; text-overflow: ellipsis; }
+  html.cyr .brand-text b { font-size: 16px; }
+  html.cyr .nav a { font-size: 13px; padding-inline: 4px; }
+  .nav { flex-wrap: wrap; }
+  html.cyr .nav { justify-content: flex-start; column-gap: 8px; }
+}

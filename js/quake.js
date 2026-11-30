@@ -28,13 +28,13 @@ const quake = { list: [], layer: null, period: "week", minMag: 2.5, loaded: null
 
 const quakeColor = depth => QUAKE_DEPTHS.find(d => depth <= d[0])[1];
 const quakeRadius = mag => Math.max(3, 3.2 * (mag - 1.5));
-const fmtTime = t => new Date(t).toLocaleString("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-function ago(t) {
-  const m = Math.round((Date.now() - t) / 60000);
-  if (m < 60) return m + " min ago";
-  if (m < 48 * 60) return Math.round(m / 60) + " h ago";
+const fmtTime = ms => new Date(ms).toLocaleString(LOCALE, { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+function ago(ms) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 60) return t("{n} min ago", { n: m });
+  if (m < 48 * 60) return t("{n} h ago", { n: Math.round(m / 60) });
   const d = Math.round(m / 1440);
-  return d < 60 ? d + " days ago" : Math.round(d / 30.4) + " months ago";
+  return d < 60 ? t("{n} days ago", { n: d }) : t("{n} months ago", { n: Math.round(d / 30.4) });
 }
 
 function quakeUrl(extra) {
@@ -60,9 +60,9 @@ async function fetchQuakes(params) {
 
 function setupQuakes() {
   quake.layer = L.layerGroup().addTo(map);
-  layerControl?.addOverlay(quake.layer, "Earthquakes (USGS, live)");
+  layerControl?.addOverlay(quake.layer, t("Earthquakes (USGS, live)"));
   $("qPeriod").innerHTML = Object.entries(QUAKE_PERIODS).map(([k, p]) =>
-    `<button type="button" data-p="${k}" aria-pressed="${k === quake.period}">${p.label}</button>`).join("");
+    `<button type="button" data-p="${k}" aria-pressed="${k === quake.period}">${t(p.label)}</button>`).join("");
   $("qPeriod").addEventListener("click", e => {
     const k = e.target.dataset.p; if (!k) return;
     quake.period = k;
@@ -75,8 +75,8 @@ function setupQuakes() {
     const q = quake.list.find(x => x.id === li.dataset.q);
     if (q) { map.flyTo([q.lat, q.lon], 9, { duration: 0.8 }); setTimeout(() => quake.markers.get(q.id)?.openPopup(), 850); }
   });
-  $("qLegend").innerHTML = QUAKE_DEPTHS.map(d => `<span><i class="sw round" style="background:${d[1]}"></i>${d[2]}</span>`).join("") +
-    `<span><i class="qsize"></i>Bigger circle = stronger quake</span><span><i class="sw round pulse-sw"></i>Last 24 hours</span>`;
+  $("qLegend").innerHTML = QUAKE_DEPTHS.map(d => `<span><i class="sw round" style="background:${d[1]}"></i>${t(d[2])}</span>`).join("") +
+    `<span><i class="qsize"></i>${t("Bigger circle = stronger quake")}</span><span><i class="sw round pulse-sw"></i>${t("Last 24 hours")}</span>`;
   loadQuakes();
   setInterval(() => { if (quake.period !== "hist") loadQuakes(true); }, QUAKE_REFRESH_MIN * 60000);
 }
@@ -85,16 +85,17 @@ async function loadQuakes(quiet = false) {
   const p = QUAKE_PERIODS[quake.period];
   const params = { ...QUAKE_BOX, minmagnitude: String(quake.period === "hist" ? Math.max(6, quake.minMag) : quake.minMag) };
   params.starttime = p.days ? new Date(Date.now() - p.days * 86400e3).toISOString().slice(0, 19) : "1900-01-01";
-  if (!quiet) $("qStatus").textContent = "Loading earthquakes from USGS…";
+  if (!quiet) $("qStatus").textContent = t("Loading earthquakes from USGS…");
   try {
     quake.list = await fetchQuakes(params);
     quake.loaded = new Date();
-    $("qStatus").textContent = `USGS earthquake catalogue, ${p.label.toLowerCase()}, magnitude ${params.minmagnitude}+ · updated ${quake.loaded.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` +
-      (p.days ? ` · refreshes every ${QUAKE_REFRESH_MIN} min.` : ".");
+    $("qStatus").textContent = t("USGS earthquake catalogue, {period}, magnitude {m}+ · updated {time}",
+      { period: t(p.label).toLowerCase(), m: params.minmagnitude, time: quake.loaded.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) }) +
+      (p.days ? t(" · refreshes every {n} min.", { n: QUAKE_REFRESH_MIN }) : ".");
   } catch (err) {
     console.error(err);
     quake.list = [];
-    $("qStatus").textContent = "Could not load earthquakes from USGS (no internet, or the service is busy). Try again in a minute.";
+    $("qStatus").textContent = t("Could not load earthquakes from USGS (no internet, or the service is busy). Try again in a minute.");
   }
   drawQuakes();
   renderQuakeList();
@@ -111,16 +112,16 @@ function quakePopup(q) {
   const near = nearbyHazardCount(q.lat, q.lon, 30);
   const nearTxt = Object.entries(near).map(([h, n]) => `${n} ${(HAZARD_NAMES[h] || h).toLowerCase()}`).join(", ");
   return `<div class="pop">
-    <div class="pop-title">M ${q.mag.toFixed(1)} · ${esc(q.place || "Pamir region")}</div>
+    <div class="pop-title">M ${q.mag.toFixed(1)} · ${esc(q.place || t("Pamir region"))}</div>
     <table>
-      <tr><th>Time (Dushanbe)</th><td>${fmtTime(q.time)} · ${ago(q.time)}</td></tr>
-      <tr><th>Depth</th><td>${round1(q.depth)} km</td></tr>
-      <tr><th>Position</th><td>${q.lat.toFixed(3)}, ${q.lon.toFixed(3)}</td></tr>
-      ${q.felt ? `<tr><th>Felt reports</th><td>${q.felt}</td></tr>` : ""}
-      ${nearTxt ? `<tr><th>Mapped sites within 30 km</th><td>${esc(nearTxt)}</td></tr>` : ""}
+      <tr><th>${t("Time (Dushanbe)")}</th><td>${fmtTime(q.time)} · ${ago(q.time)}</td></tr>
+      <tr><th>${t("Depth")}</th><td>${round1(q.depth)} km</td></tr>
+      <tr><th>${t("Position")}</th><td>${q.lat.toFixed(3)}, ${q.lon.toFixed(3)}</td></tr>
+      ${q.felt ? `<tr><th>${t("Felt reports")}</th><td>${q.felt}</td></tr>` : ""}
+      ${nearTxt ? `<tr><th>${t("Mapped sites within 30 km")}</th><td>${esc(nearTxt)}</td></tr>` : ""}
     </table>
-    ${q.mag >= 4.5 && nearTxt ? '<div class="warn-note">Strong shaking can loosen rock and snow. Check slopes and roads near the epicentre.</div>' : ""}
-    <div class="pop-src">Source: USGS${q.url ? ` · <a href="${esc(q.url)}" target="_blank" rel="noopener">event page</a>` : ""} · <a href="#" data-report="${q.lat},${q.lon}">Place report here</a></div>
+    ${q.mag >= 4.5 && nearTxt ? `<div class="warn-note">${t("Strong shaking can loosen rock and snow. Check slopes and roads near the epicentre.")}</div>` : ""}
+    <div class="pop-src">${t("Source")}: USGS${q.url ? ` · <a href="${esc(q.url)}" target="_blank" rel="noopener">${t("event page")}</a>` : ""} · <a href="#" data-report="${q.lat},${q.lon}">${t("Place report here")}</a></div>
   </div>`;
 }
 
@@ -148,16 +149,16 @@ function renderQuakeList() {
   const L_ = quake.list;
   const strongest = L_.reduce((a, q) => (!a || q.mag > a.mag ? q : a), null);
   $("qChips").innerHTML = `
-    <span class="chip"><b>${L_.length}</b> earthquakes</span>
-    ${strongest ? `<span class="chip"><b>M ${strongest.mag.toFixed(1)}</b> strongest</span>` : ""}
-    ${L_[0] ? `<span class="chip"><b>${ago(L_[0].time)}</b> latest</span>` : ""}`;
-  if (!L_.length) { $("qList").innerHTML = '<li class="empty">No earthquakes in this period at this magnitude.</li>'; return; }
+    <span class="chip"><b>${L_.length}</b> ${t("earthquakes")}</span>
+    ${strongest ? `<span class="chip"><b>M ${strongest.mag.toFixed(1)}</b> ${t("strongest")}</span>` : ""}
+    ${L_[0] ? `<span class="chip"><b>${ago(L_[0].time)}</b> ${t("latest")}</span>` : ""}`;
+  if (!L_.length) { $("qList").innerHTML = `<li class="empty">${t("No earthquakes in this period at this magnitude.")}</li>`; return; }
   $("qList").innerHTML = L_.slice(0, 200).map(q => `
     <li data-q="${esc(q.id)}" tabindex="0">
       <span class="qmag" style="background:${quakeColor(q.depth)}">${q.mag.toFixed(1)}</span>
-      <span class="qplace"><b>${esc(q.place || "Pamir region")}</b><small>${fmtTime(q.time)} · ${round1(q.depth)} km deep</small></span>
+      <span class="qplace"><b>${esc(q.place || t("Pamir region"))}</b><small>${fmtTime(q.time)} · ${t("{d} km deep", { d: round1(q.depth) })}</small></span>
       <span class="qago">${ago(q.time)}</span>
-    </li>`).join("") + (L_.length > 200 ? `<li class="hint">Showing the latest 200 of ${L_.length}.</li>` : "");
+    </li>`).join("") + (L_.length > 200 ? `<li class="hint">${t("Showing the latest 200 of {n}.", { n: L_.length })}</li>` : "");
 }
 
 // Earthquake → rockfall / avalanche alert
@@ -172,11 +173,21 @@ function checkQuakeAlerts() {
   }
   const box = $("quakeAlerts");
   if (box) box.innerHTML = quake.alerts.map(({ q, affected, level }) => `
-    <div class="msg" data-l="${level}"><div class="from"><span>Pamir Hazard Watch · earthquake</span><span>${ago(q.time)}</span></div>
-      <div class="t">M ${q.mag.toFixed(1)} earthquake: ${level === 2 ? "danger of rockfall and aftershocks" : "check slopes for loose rock"}</div>
-      <div>${esc(q.place)}, ${fmtTime(q.time)}. Within ${QUAKE_ALERT.maxKm} km of: ${esc(affected.map(s => s.name).join("; "))}.
-      Stay away from steep slopes and cliffs for the next days, do not stop under rock walls on the road, and expect aftershocks.</div></div>`).join("");
+    <div class="msg" data-l="${level}"><div class="from"><span>${t("Pamir Hazard Watch")} · ${t("earthquake")}</span><span>${ago(q.time)}</span></div>
+      <div class="t">${esc(quakeAlertText(q, affected, level, LANG).title)}</div>
+      <div>${esc(quakeAlertText(q, affected, level, LANG).body)}</div></div>`).join("");
   if (typeof renderAlertCount === "function") renderAlertCount();
+}
+
+// Alert text for an earthquake, in any language (also used by tools/telegram_alerts.mjs)
+function quakeAlertText(q, affected, level, lang, timeText) {
+  const m = q.mag.toFixed(1);
+  return {
+    title: tl(lang, level === 2 ? "M {m} earthquake: danger of rockfall and aftershocks" : "M {m} earthquake: check slopes for loose rock", { m }),
+    body: tl(lang, "{place}, {time}. Within {km} km of: {list}.", { place: q.place, time: timeText || fmtTime(q.time), km: QUAKE_ALERT.maxKm,
+      list: affected.map(s => nameIn(lang, s)).join("; ") }) + " " +
+      tl(lang, "Stay away from steep slopes and cliffs for the next days, do not stop under rock walls on the road, and expect aftershocks."),
+  };
 }
 
 // Quakes within radius of a point, for the place report (whole catalogue, M4+, last 30 years)
