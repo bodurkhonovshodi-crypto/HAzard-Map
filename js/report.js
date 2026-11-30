@@ -19,6 +19,7 @@ const ADVICE = {
   flood: "Keep valuables above the highest past flood mark. In summer, when glaciers melt fast, stay away from the river bank.",
 };
 
+const EXPOSURE_TEXT = { many: "Several known hazards close by", some: "Some known hazards nearby", none: "No known hazard sites recorded nearby" };
 const levelWord = ["Low", "Moderate", "High"].map(x => t(x));
 
 function pointInRing(lat, lon, ring) {
@@ -77,6 +78,8 @@ function openReport(lat, lon, name) {
   document.querySelector('.tabs [data-tab="report"]').click();
   map.setView([lat, lon], Math.max(map.getZoom(), 11));
   makeReport(lat, lon, name);
+  // On a phone the panel is under the map: bring the report into view
+  if (window.matchMedia("(max-width: 900px)").matches) setTimeout(() => $("tab-report").scrollIntoView({ behavior: "smooth", block: "start" }), 150);
 }
 
 async function makeReport(lat, lon, name) {
@@ -109,6 +112,9 @@ async function makeReport(lat, lon, name) {
   const events = EVENTS.filter(e => typeof e.lat === "number" && distanceKm(lat, lon, e.lat, e.lon) <= 30)
     .map(e => ({ e, d: distanceKm(lat, lon, e.lat, e.lon) })).sort((a, b) => a.d - b.d);
 
+  // One-line summary (idea from the Floot version of the app)
+  const within1km = near.filter(x => x.d <= 1).length;
+  const exposure = within1km || insideZones.length || Object.keys(byHazard).length >= 2 ? "many" : near.length || events.length ? "some" : "none";
   const hazardRow = (h, lvl, text) => `<tr><th>${esc(HAZARD_NAMES[h] || h)}</th><td><span class="pill" data-l="${lvl}">${levelWord[lvl]}</span></td><td>${text}</td></tr>`;
   const rows = kinds.map(h => {
     const list = byHazard[h];
@@ -127,6 +133,7 @@ async function makeReport(lat, lon, name) {
       <div class="sec-sub">${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E · <span id="rElev">${t("elevation …")}</span></div></div>
       <div class="dl-actions noprint"><button type="button" class="small" id="rPrint">${t("Print / PDF")}</button><button type="button" class="small" id="rCopy">${t("Copy link")}</button></div>
     </div>
+    <div class="exposure" data-x="${exposure}">${t(EXPOSURE_TEXT[exposure])}</div>
     ${wr && sec ? `<div class="msg" data-l="${wr.level}" style="${wr.level ? "" : "border-left-color:var(--ok)"}"><div class="from"><span>${t("Weather now")} · ${esc(nameIn(LANG, sec))}</span><span>${t(state.mode === "live" ? "live" : "test")}</span></div>
       <div class="t" style="${wr.level ? "" : "color:var(--ok)"}">${LEVEL_NAMES[wr.level]}</div><div>${wr.reasons.length ? esc(wr.reasons.join("; ")) + "." : t("No weather rule is triggered for this valley.")}</div></div>`
       : `<p class="hint">${t("This point is more than {km} km from any valley in the weather check, so there is no forecast alert for it.", { km: SECTION_MAX_KM })}</p>`}

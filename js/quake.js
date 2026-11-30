@@ -75,8 +75,9 @@ function setupQuakes() {
     const q = quake.list.find(x => x.id === li.dataset.q);
     if (q) { map.flyTo([q.lat, q.lon], 9, { duration: 0.8 }); setTimeout(() => quake.markers.get(q.id)?.openPopup(), 850); }
   });
-  $("qLegend").innerHTML = QUAKE_DEPTHS.map(d => `<span><i class="sw round" style="background:${d[1]}"></i>${t(d[2])}</span>`).join("") +
-    `<span><i class="qsize"></i>${t("Bigger circle = stronger quake")}</span><span><i class="sw round pulse-sw"></i>${t("Last 24 hours")}</span>`;
+  $("qLegend").innerHTML = `<span class="qmags">${[3, 4, 5, 6].map(m => `<span><i style="width:${quakeRadius(m) * 2}px;height:${quakeRadius(m) * 2}px"></i>M${m}</span>`).join("")}</span>` +
+    QUAKE_DEPTHS.map(d => `<span><i class="sw round" style="background:${d[1]}"></i>${t(d[2])}</span>`).join("") +
+    `<span><i class="sw round pulse-sw"></i>${t("Last 24 hours")}</span>`;
   loadQuakes();
   setInterval(() => { if (quake.period !== "hist") loadQuakes(true); }, QUAKE_REFRESH_MIN * 60000);
 }
@@ -99,6 +100,7 @@ async function loadQuakes(quiet = false) {
   }
   drawQuakes();
   renderQuakeList();
+  if (typeof showQuakeBanner === "function") showQuakeBanner();   // js/map-extras.js
   checkQuakeAlerts();
 }
 

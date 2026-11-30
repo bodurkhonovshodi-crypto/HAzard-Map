@@ -432,3 +432,48 @@ html.cyr .brand-text b { font-size: 19px; }
   .nav { flex-wrap: wrap; }
   html.cyr .nav { justify-content: flex-start; column-gap: 8px; }
 }
+
+/* ---------- v6.2: map toolbar, map note, layer switches (ideas from the Floot app) ---------- */
+.map-tools { left: 12px; }
+.map-toolbar { position: absolute; top: 12px; right: 12px; z-index: 900; display: grid; gap: 6px; }
+.map-toolbar .tool { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--sheet); color: var(--ink); box-shadow: var(--shadow); padding: 0; }
+.map-toolbar .tool svg { width: 18px; height: 18px; }
+.map-toolbar .tool:hover { border-color: var(--accent); color: var(--accent); }
+.map-toolbar .tool[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.map-toolbar .tool.busy svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tb-wrap { position: relative; }
+.basemaps { position: absolute; right: 46px; top: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-lg); padding: 8px 10px 10px; width: max-content; }
+.basemaps .lg-title { margin: 0 0 6px; border: 0; padding: 0; }
+.thumbs { display: flex; gap: 8px; }
+.thumbs button { border: 2px solid transparent; border-radius: var(--radius); background: none; padding: 2px; display: grid; gap: 3px; font-size: 11.5px; color: var(--ink); }
+.thumbs button[aria-pressed="true"] { border-color: var(--accent); }
+.thumbs img { width: 68px; height: 68px; object-fit: cover; border-radius: 3px; background: var(--sunk); display: block; }
+.leaflet-container.checking { cursor: crosshair; }
+.map-note { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 900; max-width: min(520px, calc(100% - 300px));
+  background: var(--ink); color: var(--accent-ink); border: 0; border-radius: 99px; padding: 7px 14px; font: 500 12.5px var(--body); box-shadow: var(--shadow); text-align: center; }
+.map-note.error { background: var(--crit); }
+.map-note.quake { background: var(--sheet); color: var(--ink); border: 1px solid var(--crit); cursor: pointer; }
+.map-note.quake::before { content: "● "; color: var(--crit); }
+.me-dot span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #2a7ae2; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(42,122,226,.25); }
+.linkbtn { justify-self: start; border: 0; background: none; padding: 2px 0 0; color: var(--accent); font: 500 12.5px var(--body); }
+.linkbtn:hover { text-decoration: underline; }
+.exposure { font: 500 13.5px var(--body); padding: 7px 12px; border-radius: var(--radius); background: var(--ok-soft); color: var(--ok); }
+.exposure[data-x="some"] { background: var(--warn-soft); color: #8a5a10; }
+.exposure[data-x="many"] { background: var(--crit-soft); color: var(--crit); }
+.ds-toggles { display: grid; gap: 10px; font-size: 13px; }
+.ds-group { display: grid; gap: 4px; }
+.ds-title { display: flex; align-items: center; gap: 6px; font: 500 10.5px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.ds-title .dot { margin: 0; }
+.ds-toggles .lg-check span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opac .lg-check { font-size: 13px; }
+.qmags { display: flex; align-items: flex-end; gap: 12px; grid-column: 1 / -1; }
+.qmags span { display: grid; justify-items: center; gap: 2px; font: 11px var(--mono); color: var(--muted); }
+.qmags i { display: block; border-radius: 50%; background: color-mix(in srgb, var(--crit) 55%, transparent); border: 1px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 900px) {
+  .map-tools { width: calc(100% - 74px); }
+  .map-legend { top: 60px; bottom: auto; left: 12px; right: auto; }
+  .map-note { max-width: calc(100% - 24px); bottom: 64px; }
+}
