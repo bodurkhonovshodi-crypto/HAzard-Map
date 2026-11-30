@@ -3,23 +3,49 @@
 A web app about natural hazards in Gorno-Badakhshan: a live hazard map with weather warnings, all the data to download,
 the story of past disasters, and a "what if" storm simulation.
 
-## What's new in this version
+## What's new in v6.1: languages and Telegram alerts
+
+- **Tajik and Russian** (`www/js/i18n.js`): the EN / РУ / ТҶ buttons at the top of every page switch the language; the choice is remembered.
+  The Map page, every alert message, the place report, earthquakes, popups and the 13 valley names are translated.
+  The long texts on the Data, Past disasters and Simulation pages are still in English. A link can choose the language: `index.html?lang=tg`.
+  **The translations were made by Claude. Please ask a native Tajik and Russian speaker to read them** (all are in one list in `www/js/i18n.js`)
+  before the alerts go to the public.
+- **Telegram alerts** (`tools/telegram_alerts.mjs` + `.github/workflows/telegram-alerts.yml`): every 30 minutes GitHub checks the forecast and
+  the earthquake catalogue with the same rules as the website, and posts to your Telegram channel when a valley goes up to Watch or Warning,
+  when a strong earthquake hits near rockfall or avalanche sites, a reminder once a day while an alert lasts, and "all clear" when it ends.
+  One message in Tajik, one in Russian. No server needed. Setup: see **Telegram alerts** below.
+
+## What was new in v6
+
+Ideas taken from HazardHunterPH (Philippines) and Haskoning Twinn hazard maps:
+
+- **Place report** (`www/js/report.js`, "Report" tab): click anywhere on the map, search a place, or use your phone's position.
+  The report lists every mapped avalanche, rockfall and mudflow site within 2, 5 or 10 km, whether the point is inside an
+  avalanche zone, the current weather alert for that valley, households at risk, past disasters within 30 km, the strongest
+  earthquakes within 50 km (USGS, last 30 years), the elevation, and what to do. Print it or copy a link (`index.html?at=37.49,71.55`).
+- **Live earthquakes** (`www/js/quake.js`, "Quakes" tab): USGS catalogue for GBAO and neighbours, 24 h to 1 year or all M6+ since 1900.
+  Circle size = magnitude, colour = depth, quakes from the last 24 h pulse. A quake of M4.5+ within 60 km of rockfall or avalanche
+  sites in the last 3 days creates an alert (thresholds in `QUAKE_ALERT` at the top of the file).
+- **Search box on the map** (`www/js/map-tools.js`): sites, villages, valleys, past disasters, coordinates, and any place name from OpenStreetMap.
+- **Legend and filters on the map**: switch each hazard type on and off.
+
+## What was new in v5
 
 **New design: "field atlas".** Warm map-paper background, ink text, thin rules, Newsreader serif headings,
 IBM Plex Sans for the interface and IBM Plex Mono for small labels. The only strong colours are the alert levels
 (green = Normal, ochre = Watch, red = Warning) and one slate-teal accent for links and selected buttons.
-All colours are at the top of `css/style.css`. The page is now light-only, so maps and printouts look the same everywhere.
+All colours are at the top of `www/css/style.css`. The page is now light-only, so maps and printouts look the same everywhere.
 
 **Fixes**
 
-- **Forecast window** (`js/home.js`): the app now looks at today, tomorrow and the day after. The 3-day snow total is
+- **Forecast window** (`www/js/home.js`): the app now looks at today, tomorrow and the day after. The 3-day snow total is
   checked for every 3-day window ending on those days, so a storm forecast for tomorrow also counts in the 3-day total
   (before, only the past 2 days + today were added up).
-- **Desktop alerts** (`js/home.js`): a valley that drops below Warning can alert again the next time it reaches Warning
+- **Desktop alerts** (`www/js/home.js`): a valley that drops below Warning can alert again the next time it reaches Warning
   (before, each valley could only alert once per page visit).
-- **Saved climate data** (`js/simulate.js`): the 30-year statistics saved in the browser are now tied to each valley's
-  position and altitude in `data/sections.js`. Change a valley there and the Simulation page downloads fresh statistics.
-- **Rockfall above Khorog** (`data/events.js`): marked as `ongoing` (it is the 2020 AKAH survey, not a one-day event);
+- **Saved climate data** (`www/js/simulate.js`): the 30-year statistics saved in the browser are now tied to each valley's
+  position and altitude in `www/data/sections.js`. Change a valley there and the Simulation page downloads fresh statistics.
+- **Rockfall above Khorog** (`www/data/events.js`): marked as `ongoing` (it is the 2020 AKAH survey, not a one-day event);
   its map pin shows • instead of a year.
 - The status line now says honestly that only the temperature is corrected for altitude; rain and snow come from the weather-model grid.
 
@@ -81,10 +107,10 @@ need the small server from "Ideas for next steps" (it would send push, SMS or Te
 
 | Page | File | What it does |
 |---|---|---|
-| **Map** (home) | `index.html` + `js/home.js` | Big map of all hazard sites. Live forecast for every valley, alerts, layers, open your own GeoJSON/KML/CSV. |
-| **Data** | `data.html` + `js/data-page.js` | Download every dataset as GeoJSON or CSV, the site register, and checked links to boundaries, population, NDVI, DEM, climate, glaciers, earthquakes, OSM. |
-| **Past disasters** | `events.html` + `js/events.js` | Usoi 1911, Dasht 2002, Barsem 2015, the 2015 earthquake, the 2017 avalanche winter, Khorog 2023, Khorog rockfall, Vanj glacier mudflows: map, photos, damage numbers, sources. |
-| **Simulation** | `simulate.html` + `js/simulate.js` | Pick a storm by how often it happens (1 in 2 … 100 years) or type your own numbers; the map shows which valleys and sites would be at risk. |
+| **Map** (home) | `www/index.html` + `www/js/home.js` | Big map of all hazard sites. Live forecast for every valley, alerts, layers, open your own GeoJSON/KML/CSV. |
+| **Data** | `www/data.html` + `www/js/data-page.js` | Download every dataset as GeoJSON or CSV, the site register, and checked links to boundaries, population, NDVI, DEM, climate, glaciers, earthquakes, OSM. |
+| **Past disasters** | `www/events.html` + `www/js/events.js` | Usoi 1911, Dasht 2002, Barsem 2015, the 2015 earthquake, the 2017 avalanche winter, Khorog 2023, Khorog rockfall, Vanj glacier mudflows: map, photos, damage numbers, sources. |
+| **Simulation** | `www/simulate.html` + `www/js/simulate.js` | Pick a storm by how often it happens (1 in 2 … 100 years) or type your own numbers; the map shows which valleys and sites would be at risk. |
 
 ## Open it in Visual Studio Code
 
@@ -130,7 +156,7 @@ source/                 your original files
 2. For every year it takes the biggest day of rain, the biggest day of snow, and the biggest 3 days of snow.
 3. It fits a **Gumbel distribution** to those 30 yearly maxima. That gives the **return level**: how big a storm
    is that comes on average once in T years. Chance in any one year = 1/T; chance in N years = 1 − (1 − 1/T)^N.
-4. That storm goes through the same rules as the Map page (`js/rules.js`). Valleys are coloured on the map;
+4. That storm goes through the same rules as the Map page (`www/js/rules.js`). Valleys are coloured on the map;
    avalanche and rockfall sites light up when the storm can set them off; the list ranks the most dangerous places
    by alert level, households at risk, avalanche volume and zone intensity.
 
@@ -212,7 +238,7 @@ Villages need a position in `source/village_positions.csv`; 11 of 30 have one no
 Add a line `district_ru,village_ru,lat,lon,source` for each other village and run the script again.
 
 **Privacy:** the Excel lists in `source/damaged_houses/` contain residents' names, so they are not included in this zip.
-Keep them only on your own computer. The app itself (`index.html`, `css`, `js`, `data`) has no names.
+Keep them only on your own computer. The app itself (`www/index.html`, `css`, `js`, `data`) has no names.
 
 ### Then add the file to `www/js/data-files.js`
 
@@ -240,15 +266,48 @@ Write where every number comes from in `sources`.
 
 ### New area?
 
-Sites are put into the nearest section from `data/sections.js` (up to 35 km away).
+Sites are put into the nearest section from `www/data/sections.js` (up to 35 km away).
 For a new valley (for example Bartang or Ishkashim), add one line there with a name and a point in the middle of the valley.
 Sites with no section nearby are still listed but get no weather check.
+
+## Telegram alerts
+
+The alerts run for free on GitHub Actions, so nobody needs to keep the page open.
+
+**1. Make a bot.** In Telegram, open **@BotFather**, send `/newbot`, choose a name (e.g. "Pamir Hazard Watch") and a username ending in `bot`.
+BotFather answers with a **token** like `123456789:AAH…`. Keep it secret: anyone with it can post as your bot.
+
+**2. Make a channel** (Telegram → New Channel), for example `@pamir_hazard_watch`, make it public, and add your bot as an
+**administrator** with the right to post messages. For a private channel or a group, the chat id is a number like `-1001234567890`
+(forward a message from it to **@userinfobot** to see it).
+
+**3. Give GitHub the secrets.** In the GitHub repository: **Settings → Secrets and variables → Actions**
+- *Secrets* → **New repository secret**: `TELEGRAM_BOT_TOKEN` = the token, and `TELEGRAM_CHAT_ID` = `@pamir_hazard_watch`
+  (several chats: separate them with commas).
+- *Variables* (optional): `ALERT_LANGS` = `tg,ru` (default) or e.g. `tg,ru,en`; `SITE_URL` = the address of your published website,
+  so each message ends with a link to the map.
+
+**4. Merge into the main branch.** GitHub only runs scheduled jobs from the default branch.
+
+**5. Test it.** GitHub → **Actions → Telegram alerts → Run workflow**, tick *Send a test message*. Your channel should get a test message
+in each language with the current status of all valleys. After that it runs by itself every 30 minutes.
+
+**6. Show the channel on the website:** put its link in `TELEGRAM_CHANNEL` at the top of `www/js/rules.js`. The Alerts tab then shows a
+"Get these alerts on Telegram" button.
+
+Good to know:
+- It sends only when something changes (up to Watch/Warning, a new strong earthquake, all clear) plus one reminder a day while an alert lasts.
+  What was already sent is kept in the Actions cache. If the cache is cleared, current alerts are sent once more.
+- To try it on your computer without sending anything: `node tools/telegram_alerts.mjs --dry-run` (Node 18+).
+- GitHub may start scheduled runs a few minutes late, and it pauses schedules in a repository with no commits for 60 days
+  (Actions shows a button to turn it back on).
+- The thresholds are still drafts. Agree them with KChS / specialists before telling people to rely on the channel.
 
 ## How the warning works
 
 1. For each section, the app asks Open-Meteo for snowfall, rain and maximum temperature for the last 2 days and the next 3 days,
    at the altitude set in `forecastAlt_m` (where avalanches start, not the valley floor).
-2. `js/rules.js` turns that into Normal / Watch / Warning:
+2. `www/js/rules.js` turns that into Normal / Watch / Warning:
    - lots of new snow in one day, or over 3 days
    - a warm day after fresh snow (wet-snow avalanches)
    - rain on fresh snow

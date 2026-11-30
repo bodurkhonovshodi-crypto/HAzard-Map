@@ -45,13 +45,15 @@
     LN.checkPermissions().then(r => {
       AppNotification.permission = map(r.display);
       const nb = document.getElementById("notifyBtn");          // refresh the button label on the Map page
-      if (nb && AppNotification.permission !== "default")
-        nb.textContent = AppNotification.permission === "granted" ? "Phone alerts on" : "Phone alerts blocked";
+      if (nb && AppNotification.permission !== "default") {   // same texts as home.js, so Russian/Tajik translations apply
+        const key = AppNotification.permission === "granted" ? "Desktop alerts on" : "Desktop alerts blocked";
+        nb.textContent = typeof t === "function" ? t(key) : key;   // t() from js/i18n.js
+      }
     }).catch(() => {});
     document.addEventListener("DOMContentLoaded", () => {
       const nb = document.getElementById("notifyBtn");
       if (!nb) return;
-      // Keep home.js labels, but say "Phone" instead of "Desktop" inside the app.
+      // Keep home.js labels, but say "Phone" instead of "Desktop" inside the app (English; Russian/Tajik texts are already generic).
       new MutationObserver(() => {
         if (/Desktop/.test(nb.textContent)) nb.textContent = nb.textContent.replace("Desktop", "Phone");
       }).observe(nb, { childList: true, characterData: true, subtree: true });

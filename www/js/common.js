@@ -4,9 +4,9 @@
 // ============================================================
 
 const COLORS = ["#4d7a4a", "#b97a1c", "#b8432c"];   // Normal, Watch, Warning (same as css/style.css)
-const LEVEL_NAMES = ["Normal", "Watch", "Warning"];
+const LEVEL_NAMES = ["Normal", "Watch", "Warning"].map(x => t(x));   // t() = translation, js/i18n.js
 const HAZARD_COLORS = { avalanche: "#2c5f6b", rockfall: "#7a5c3e", mudflow: "#8a5a2b", earthquake: "#4b3f72", landslide: "#a0522d", flood: "#2b7a8a" };
-const HAZARD_NAMES = { avalanche: "Avalanche", rockfall: "Rockfall", mudflow: "Mudflow", earthquake: "Earthquake", landslide: "Landslide", flood: "Flood" };
+const HAZARD_NAMES = Object.fromEntries(Object.entries({ avalanche: "Avalanche", rockfall: "Rockfall", mudflow: "Mudflow", earthquake: "Earthquake", landslide: "Landslide", flood: "Flood" }).map(([k, v]) => [k, t(v)]));
 
 // ---------- small helpers ----------
 const $ = id => document.getElementById(id);
@@ -60,6 +60,7 @@ function countText(id) {
   const c = countsIn(id);
   const many = { avalanche: "avalanche sites", rockfall: "rockfall zones", earthquake: "villages with damaged houses", mudflow: "past mudflows" };
   const one = { avalanche: "avalanche site", rockfall: "rockfall zone", earthquake: "village with damaged houses", mudflow: "past mudflow" };
+  if (LANG !== "en") return Object.entries(c).map(([k, n]) => `${t(many[k] || k)}: ${n}`).join(" · ");   // "label: n" avoids plural forms
   return Object.entries(c).map(([k, n]) => `${n} ${(n === 1 ? one[k] : many[k]) || k + " sites"}`).join(" · ");
 }
 function datasetLabel(ds) {
@@ -96,12 +97,12 @@ function subsitesHtml(s) {
   if (!s.subsites || !s.subsites.length) return "";
   return `<div class="subs">${s.subsites.map(x => `
     <details${s.subsites.length === 1 ? " open" : ""}>
-      <summary><b>${esc(x.site_ru)}</b>${x.households || x.houses ? ` · ${esc(x.households || x.houses)} households` : ""}${x.area_ha ? ` · ${esc(x.area_ha)} ha` : ""}</summary>
+      <summary><b>${esc(x.site_ru)}</b>${x.households || x.houses ? ` · ${esc(x.households || x.houses)} ${t("households")}` : ""}${x.area_ha ? ` · ${esc(x.area_ha)} ha` : ""}</summary>
       <table>${[
         ["Starts at", x.release_ru], ["Rocks", x.rocks_ru], ["Block size", x.blockSize], ["Max volume", x.maxVolume],
         ["Reaches", x.runout_ru], ["Distance to houses", x.distanceToHouses], ["How often", x.frequency],
         ["At risk", x.atRisk_ru], ["Recommended", x.recommendations_ru],
-      ].filter(r => r[1]).map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1]).replace(/\n/g, "<br>")}</td></tr>`).join("")}</table>
+      ].filter(r => r[1]).map(r => `<tr><th>${esc(t(r[0]))}</th><td>${esc(r[1]).replace(/\n/g, "<br>")}</td></tr>`).join("")}</table>
     </details>`).join("")}</div>`;
 }
 
@@ -113,7 +114,7 @@ function popupHtml(s, result) {
   const rows = [
     ["Place", s.subsites ? "" : s.place ? s.place + (s.place_ru ? ` (${s.place_ru})` : "") : ""],
     ["District", [s.district, s.jamoat && s.jamoat !== s.place ? "jamoat " + s.jamoat : ""].filter(Boolean).join(", ")],
-    ["Section", sec ? sec.name : ""],
+    ["Section", sec ? nameIn(LANG, sec) : ""],
     ["Road chainage", s.chainage ? "ПК " + s.chainage : ""],
     ["Avalanche type", s.avalancheType],
     ["Snow volume", s.volume_m3 ? fmtNum(s.volume_m3) + " m³" : ""],
@@ -139,7 +140,7 @@ function popupHtml(s, result) {
   return `<div class="pop">
     <div class="pop-title">${esc(s.name)}${titlePlace ? " · " + esc(s.place) : ""}</div>
     ${result && showsWeather(s) ? `<div class="pill" data-l="${result.level}">${LEVEL_NAMES[result.level]}</div>` : ""}
-    <table>${rows.filter(r => r[1] !== "" && r[1] != null).map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</table>
+    <table>${rows.filter(r => r[1] !== "" && r[1] != null).map(r => `<tr><th>${esc(t(r[0]))}</th><td>${esc(r[1])}</td></tr>`).join("")}</table>
     ${subsitesHtml(s)}
     ${s.noteLost ? '<div class="warn-note">Part of the note was lost (file encoding).</div>' : ""}
     ${s.approxLocation ? `<div class="warn-note">Approximate position: ${esc(s.approxLocation)}.${s.hazard === "rockfall" ? " The hatched zone on the AKAH map layer shows the real area." : ""}</div>` : ""}

@@ -10,7 +10,7 @@ const state = {
   updated: null,
   notified: new Set(),
 };
-let map, markers, sectionLabels;
+let map, markers, sectionLabels, datasetLayers, layerControl;
 
 DATA_READY.then(start);
 
@@ -20,10 +20,12 @@ function start() {
   map = made.map;
   const drawn = addSites(map, id => state.results[id]);
   markers = drawn.markers;
+  datasetLayers = drawn.datasetLayers;
+  map.createPane("quakes").style.zIndex = 620;   // above the site markers
   const overlayLayers = addOverlays(map);
   const geoLayers = addGeoLayers(map);
   sectionLabels = L.layerGroup().addTo(map);
-  L.control.layers(made.base, { ...overlayLayers, ...geoLayers, ...drawn.datasetLayers, "Section labels": sectionLabels }, { collapsed: true }).addTo(map);
+  layerControl = L.control.layers(made.base, { ...overlayLayers, ...geoLayers, ...drawn.datasetLayers, "Section labels": sectionLabels }, { collapsed: true, position: "topright" }).addTo(map);
   fitAll(map);
   buildOverlayControls(overlayLayers);
   buildRules();
@@ -32,6 +34,10 @@ function start() {
   setupUserFiles();
   setupNotifications();
   openSiteFromLink();
+  if (TELEGRAM_CHANNEL) { $("tgLink").href = TELEGRAM_CHANNEL; $("tgLink").hidden = false; }
+  setupQuakes();       // js/quake.js
+  setupReport();       // js/report.js
+  setupMapTools();     // js/map-tools.js
 
   $("modeLive").addEventListener("click", () => setMode("live"));
   $("modeManual").addEventListener("click", () => setMode("manual"));
@@ -74,7 +80,7 @@ function buildOverlayControls(overlayLayers) {
 function buildRules() {
   for (const [k, v] of Object.entries(THRESHOLDS)) {
     const l = document.createElement("label");
-    l.innerHTML = `${esc(RULE_LABELS[k] || k)}<input type="number" step="1" value="${v}" data-k="${k}">`;
+    l.innerHTML = `${esc(t(RULE_LABELS[k] || k))}<input type="number" step="1" value="${v}" data-k="${k}">`;
     $("rulegrid").appendChild(l);
   }
   $("rulegrid").addEventListener("change", e => {
@@ -155,7 +161,7 @@ const PRESETS = {
 function buildPresets() {
   for (const [k, p] of Object.entries(PRESETS)) {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "preset"; b.textContent = p.label;
+    b.type = "button"; b.className = "preset"; b.textContent = t(p.label);
     b.addEventListener("click", () => applyPreset(k));
     $("presets").appendChild(b);
   }
@@ -171,19 +177,20 @@ async function setMode(mode) {
   $("modeManual").setAttribute("aria-pressed", mode === "manual");
   $("presets").hidden = mode !== "manual";
   if (mode === "manual") {
-    $("status").textContent = "Test scenario: type any values or pick a preset. These are not real weather.";
+    $("status").textContent = t("Test scenario: type any values or pick a preset. These are not real weather.");
     if (!Object.keys(state.weather).length) applyPreset("storm"); else evaluate();
     return;
   }
-  $("status").textContent = "Loading forecast from Open-Meteo…";
+  $("status").textContent = t("Loading forecast from Open-Meteo…");
   try {
     await loadForecast();
-    $("status").textContent = `Live forecast from Open-Meteo for today and the next 2 days, updated ${state.updated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Temperature is corrected to the altitude where avalanches start; rain and snow come from the model grid and are not.`;
+    $("status").textContent = t("Live forecast from Open-Meteo for today and the next 2 days, updated {time}. Temperature is corrected to the altitude where avalanches start; rain and snow come from the model grid and are not.",
+      { time: state.updated.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) });
     evaluate();
   } catch (err) {
     console.error(err);
     await setMode("manual");
-    $("status").textContent = "Could not load the forecast (no internet, or the service is busy). Showing a test scenario instead. Press “Live forecast” to try again.";
+    $("status").textContent = t("Could not load the forecast (no internet, or the service is busy). Showing a test scenario instead. Press “Live forecast” to try again.");
   }
 }
 
@@ -206,7 +213,7 @@ function drawSectionLabels() {
   for (const sec of usedSections()) {
     const l = state.results[sec.id]?.level ?? 0;
     L.marker([sec.lat, sec.lon], { interactive: false,
-      icon: L.divIcon({ className: "sec-label", html: `<span data-l="${l}">${esc(sec.name)}</span>`, iconSize: null }) }).addTo(sectionLabels);
+      icon: L.divIcon({ className: "sec-label", html: `<span data-l="${l}">${esc(nameIn(LANG, sec))}</span>`, iconSize: null }) }).addTo(sectionLabels);
   }
 }
 
@@ -214,7 +221,7 @@ function renderSections() {
   const box = $("sections");
   box.innerHTML = "";
   const manual = state.mode === "manual";
-  const fields = [["newSnow", "New snow, 1 day", "cm"], ["snow3d", "Snow, 3 days", "cm"], ["rain", "Rain, 1 day", "mm"], ["tmax", "Max temp", "°C"]];
+  const fields = [["newSnow", t("New snow, 1 day"), t("cm")], ["snow3d", t("Snow, 3 days"), t("cm")], ["rain", t("Rain, 1 day"), t("mm")], ["tmax", t("Max temp"), "°C"]];
   const list = usedSections().sort((a, b) => (state.results[b.id]?.level ?? 0) - (state.results[a.id]?.level ?? 0));
   for (const sec of list) {
     const r = state.results[sec.id], w = state.weather[sec.id] || {};
@@ -223,13 +230,13 @@ function renderSections() {
     div.className = "sec"; div.dataset.l = l;
     div.innerHTML = `
       <div class="sec-row">
-        <div><button type="button" class="sec-name">${esc(sec.name)}</button><div class="sec-sub">${countText(sec.id)} · forecast at ${sec.forecastAlt_m} m</div></div>
+        <div><button type="button" class="sec-name">${esc(nameIn(LANG, sec))}</button><div class="sec-sub">${countText(sec.id)} · ${t("forecast at {n} m", { n: sec.forecastAlt_m })}</div></div>
         <span class="pill" data-l="${l}">${LEVEL_NAMES[l]}</span>
       </div>
       <div class="vals">${fields.map(([k, label, unit]) => manual
         ? `<label>${label} (${unit})<input type="number" step="1" id="in-${sec.id}-${k}" data-sec="${sec.id}" data-k="${k}" value="${w[k] ?? 0}"></label>`
         : `<div><span>${label}</span><b>${w[k] ?? "–"} ${unit}</b></div>`).join("")}</div>
-      <p class="why">${r && r.reasons.length ? "<b>Why:</b> " + r.reasons.map(esc).join("; ") + "." : "No rule triggered."}</p>`;
+      <p class="why">${r && r.reasons.length ? `<b>${t("Why:")}</b> ` + r.reasons.map(esc).join("; ") + "." : t("No rule triggered.")}</p>`;
     div.querySelector(".sec-name").addEventListener("click", () => {
       const pts = sitesIn(sec.id).filter(s => s.hasLocation).map(s => [s.lat, s.lon]);
       if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.3));
@@ -242,12 +249,12 @@ function renderAlerts() {
   const box = $("alerts");
   const list = SECTIONS.filter(s => state.results[s.id]?.level > 0)
     .sort((a, b) => state.results[b.id].level - state.results[a.id].level);
-  $("alertCount").textContent = list.length ? list.length : "";
-  if (!list.length) { box.innerHTML = '<p class="empty">No alerts. All sections are normal.</p>'; return; }
+  renderAlertCount();
+  if (!list.length) { box.innerHTML = `<p class="empty">${t("No weather alerts. All sections are normal.")}</p>`; return; }
   box.innerHTML = list.map(sec => {
     const r = state.results[sec.id];
     const msg = alertMessage(sec, r, countsIn(sec.id));
-    return `<div class="msg" data-l="${r.level}"><div class="from"><span>Pamir Hazard Watch</span><span>${state.mode === "live" ? "live" : "test"}</span></div><div class="t">${esc(msg.title)}</div><div>${esc(msg.body)}</div></div>`;
+    return `<div class="msg" data-l="${r.level}"><div class="from"><span>${t("Pamir Hazard Watch")}</span><span>${t(state.mode === "live" ? "live" : "test")}</span></div><div class="t">${esc(msg.title)}</div><div>${esc(msg.body)}</div></div>`;
   }).join("");
   if (state.mode === "live" && "Notification" in window && Notification.permission === "granted") {
     // A valley that drops below Warning can alert again the next time it reaches Warning.
@@ -262,20 +269,26 @@ function renderAlerts() {
   }
 }
 
+// Weather alerts + earthquake alerts (js/quake.js)
+function renderAlertCount() {
+  const n = SECTIONS.filter(s => state.results[s.id]?.level > 0).length + (typeof quake !== "undefined" ? quake.alerts.length : 0);
+  $("alertCount").textContent = n || "";
+}
+
 function renderChips() {
   const onMap = SITES.filter(s => s.hasLocation).length;
   const warn = SECTIONS.filter(s => state.results[s.id]?.level === 2).length;
   const watch = SECTIONS.filter(s => state.results[s.id]?.level === 1).length;
   $("chips").innerHTML = `
-    <span class="chip"><b>${onMap}</b> places on the map</span>
-    <span class="chip lvl2"><b>${warn}</b> warning</span>
-    <span class="chip lvl1"><b>${watch}</b> watch</span>`;
+    <span class="chip"><b>${onMap}</b> ${t("places on the map")}</span>
+    <span class="chip lvl2"><b>${warn}</b> ${LANG === "en" ? "warning" : t("sections: warning")}</span>
+    <span class="chip lvl1"><b>${watch}</b> ${LANG === "en" ? "watch" : t("sections: watch")}</span>`;
 }
 
 function setupNotifications() {
   const nb = $("notifyBtn");
   if (!("Notification" in window)) { nb.hidden = true; return; }
-  const label = () => nb.textContent = Notification.permission === "granted" ? "Desktop alerts on" : Notification.permission === "denied" ? "Desktop alerts blocked" : "Turn on desktop alerts";
+  const label = () => nb.textContent = t(Notification.permission === "granted" ? "Desktop alerts on" : Notification.permission === "denied" ? "Desktop alerts blocked" : "Turn on desktop alerts");
   label();
   nb.addEventListener("click", async () => { await Notification.requestPermission(); label(); state.notified.clear(); renderAlerts(); });
 }

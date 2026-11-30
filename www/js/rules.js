@@ -4,6 +4,9 @@
 //  Levels: 0 = Normal, 1 = Watch, 2 = Warning
 // ============================================================
 
+// Public Telegram channel that gets these alerts (see tools/telegram_alerts.mjs). Leave "" to hide the link.
+const TELEGRAM_CHANNEL = "";   // e.g. "https://t.me/pamir_hazard_watch"
+
 const THRESHOLDS = {
   newSnowWatch_cm: 15,     // new snow in one day
   newSnowWarning_cm: 30,
@@ -47,46 +50,47 @@ function assessWeather(w, hazards = new Set(["avalanche"])) {
   let level = 0;
   const reasons = [];
   const kinds = new Set();
-  function add(l, text, kind) {
-    reasons.push({ l, text });
+  function add(l, key, vars, kind) {
+    reasons.push({ l, key, vars });
     kinds.add(kind);
     level = Math.max(level, l);
   }
 
   if (hazards.has("avalanche")) {
-    if (w.newSnow >= T.newSnowWarning_cm) add(2, `${w.newSnow} cm new snow in one day`, "avalanche");
-    else if (w.newSnow >= T.newSnowWatch_cm) add(1, `${w.newSnow} cm new snow in one day`, "avalanche");
+    if (w.newSnow >= T.newSnowWarning_cm) add(2, "{n} cm new snow in one day", { n: w.newSnow }, "avalanche");
+    else if (w.newSnow >= T.newSnowWatch_cm) add(1, "{n} cm new snow in one day", { n: w.newSnow }, "avalanche");
 
-    if (w.snow3d >= T.snow3dWarning_cm) add(2, `${w.snow3d} cm snow over 3 days`, "avalanche");
-    else if (w.snow3d >= T.snow3dWatch_cm) add(1, `${w.snow3d} cm snow over 3 days`, "avalanche");
+    if (w.snow3d >= T.snow3dWarning_cm) add(2, "{n} cm snow over 3 days", { n: w.snow3d }, "avalanche");
+    else if (w.snow3d >= T.snow3dWatch_cm) add(1, "{n} cm snow over 3 days", { n: w.snow3d }, "avalanche");
 
     if (w.snow3d >= T.warmAfterSnow_cm && w.tmax >= T.warmDay_C)
-      add(2, `warm day (${w.tmax} °C) after ${w.snow3d} cm fresh snow: wet-snow avalanches`, "avalanche");
+      add(2, "warm day ({t} °C) after {n} cm fresh snow: wet-snow avalanches", { t: w.tmax, n: w.snow3d }, "avalanche");
 
     if (w.rain >= T.rainOnSnow_mm && w.snow3d >= 10)
-      add(2, `rain (${w.rain} mm) on fresh snow`, "avalanche");
+      add(2, "rain ({r} mm) on fresh snow", { r: w.rain }, "avalanche");
   }
 
   // Rockfall: heavy rain and snowmelt water get into cracks and loosen blocks.
   // (Earthquakes also trigger rockfall, but they cannot be forecast.)
   if (hazards.has("rockfall")) {
-    if (w.rain >= T.rainWarning_mm) add(2, `${w.rain} mm rain in one day: high rockfall risk`, "rockfall");
-    else if (w.rain >= T.rainWatch_mm) add(1, `${w.rain} mm rain in one day: rockfall risk`, "rockfall");
+    if (w.rain >= T.rainWarning_mm) add(2, "{r} mm rain in one day: high rockfall risk", { r: w.rain }, "rockfall");
+    else if (w.rain >= T.rainWatch_mm) add(1, "{r} mm rain in one day: rockfall risk", { r: w.rain }, "rockfall");
     if (w.snow3d >= T.meltSnow_cm && w.tmax >= T.warmDay_C)
-      add(1, `snow melting on the slopes (${w.tmax} °C): rockfall risk`, "rockfall");
+      add(1, "snow melting on the slopes ({t} °C): rockfall risk", { t: w.tmax }, "rockfall");
   }
 
-  if (w.rain >= T.rainWarning_mm) add(2, `${w.rain} mm rain in one day: mudflow and flood risk`, "mudflow");
-  else if (w.rain >= T.rainWatch_mm) add(1, `${w.rain} mm rain in one day: mudflow risk`, "mudflow");
+  if (w.rain >= T.rainWarning_mm) add(2, "{r} mm rain in one day: mudflow and flood risk", { r: w.rain }, "mudflow");
+  else if (w.rain >= T.rainWatch_mm) add(1, "{r} mm rain in one day: mudflow risk", { r: w.rain }, "mudflow");
 
   // Summer heat: fast glacier and snow melt fills streams and glacier lakes
   if (w.month >= 6 && w.month <= 8 && w.tmax >= T.hotDay_C) {
-    if (w.rain >= T.hotRain_mm) add(2, `hot day (${w.tmax} °C) with ${w.rain} mm rain: glacier-melt mudflow risk`, "mudflow");
-    else add(1, `hot day (${w.tmax} °C): fast glacier melt, mudflow risk in side valleys`, "mudflow");
+    if (w.rain >= T.hotRain_mm) add(2, "hot day ({t} °C) with {r} mm rain: glacier-melt mudflow risk", { t: w.tmax, r: w.rain }, "mudflow");
+    else add(1, "hot day ({t} °C): fast glacier melt, mudflow risk in side valleys", { t: w.tmax }, "mudflow");
   }
 
   reasons.sort((a, b) => b.l - a.l);
-  return { level, reasons: reasons.map(r => r.text), kinds };
+  // reasons = texts in the page language; reasonKeys = the same, to show in any language (Telegram)
+  return { level, reasons: reasons.map(r => t(r.key, r.vars)), reasonKeys: reasons.map(r => ({ key: r.key, vars: r.vars })), kinds };
 }
 
 const ACTIONS = {
@@ -97,20 +101,19 @@ const ACTIONS = {
   mudflow:   ["Stay away from riverbeds and side gullies. Do not cross fast, muddy streams.",
               "Watch side gullies and rivers. Be ready to move to higher ground."],
 };
-const KIND_NAMES = { avalanche: "Avalanche", rockfall: "Rockfall", mudflow: "Mudflow" };
-
-/** The text people would receive on their phone. counts = { avalanche: n, rockfall: n } */
-function alertMessage(section, result, counts) {
+/** The text people would receive on their phone. counts = { avalanche: n, rockfall: n }. lang = "en", "ru" or "tg" */
+function alertMessage(section, result, counts, lang = LANG) {
   const kinds = ["avalanche", "rockfall", "mudflow"].filter(k => result.kinds.has(k));
-  const names = kinds.map((k, i) => i ? KIND_NAMES[k].toLowerCase() : KIND_NAMES[k]);
-  const what = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
-  const level = result.level === 2 ? "warning" : "watch";
+  const names = kinds.map(k => tl(lang, k));
+  if (lang === "en" && names.length) names[0] = names[0][0].toUpperCase() + names[0].slice(1);
+  const what = names.length > 1 ? names.slice(0, -1).join(", ") + tl(lang, " and ") + names[names.length - 1] : names[0];
   const known = [];
-  if (counts.avalanche) known.push(`${counts.avalanche} known avalanche sites`);
-  if (counts.rockfall) known.push(`${counts.rockfall} rockfall zones`);
-  const actions = kinds.slice(0, 2).map(k => ACTIONS[k][result.level === 2 ? 0 : 1]);
+  if (counts.avalanche) known.push(tl(lang, "{n} known avalanche sites", { n: counts.avalanche }));
+  if (counts.rockfall) known.push(tl(lang, "{n} rockfall zones", { n: counts.rockfall }));
+  const actions = kinds.slice(0, 2).map(k => tl(lang, ACTIONS[k][result.level === 2 ? 0 : 1]));
   return {
-    title: `${what} ${level}: ${section.name}`,
-    body: `${known.join(" and ")} in this area. ${actions.join(" ")}`,
+    title: tl(lang, result.level === 2 ? "{what} warning: {place}" : "{what} watch: {place}", { what, place: nameIn(lang, section) }),
+    body: (known.length ? tl(lang, "In this area: {known}.", { known: known.join(tl(lang, " and ")) }) + " " : "") + actions.join(" "),
+    reasons: (result.reasonKeys || []).map(r => tl(lang, r.key, r.vars)),
   };
 }
