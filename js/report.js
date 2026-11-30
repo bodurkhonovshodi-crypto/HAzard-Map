@@ -32,6 +32,12 @@ function pointInRing(lat, lon, ring) {
 }
 
 function setupReport() {
+  placeReportHome();
+  desktopMQ.addEventListener?.("change", placeReportHome);
+  $("pcClose").setAttribute("aria-label", t("Close"));
+  $("pcClose").addEventListener("click", closePlaceCard);
+  L.DomEvent.disableClickPropagation($("placeCard"));
+  L.DomEvent.disableScrollPropagation($("placeCard"));
   $("rRadius").innerHTML = REPORT_RADII.map(r => `<button type="button" data-r="${r}" aria-pressed="${r === report.radius}">${r} km</button>`).join("");
   $("rRadius").addEventListener("click", e => {
     const r = Number(e.target.dataset.r); if (!r) return;
@@ -74,8 +80,26 @@ function setupReport() {
   if (at) { const [lat, lon] = at.split(",").map(Number); if (!isNaN(lat) && !isNaN(lon)) openReport(lat, lon); }
 }
 
+// On a computer the report is a card on the map (like the Floot app); on a phone it is the Report tab.
+const desktopMQ = window.matchMedia("(min-width: 901px)");
+function placeReportHome() {
+  const body = $("rBody");
+  if (desktopMQ.matches) $("placeCard").appendChild(body);
+  else { $("tab-report").appendChild(body); $("placeCard").hidden = true; $("mapLegend").classList.remove("behind"); }
+}
+function showPlaceCard() {
+  if (!desktopMQ.matches) return;
+  $("placeCard").hidden = false;
+  $("mapLegend").classList.add("behind");
+}
+function closePlaceCard() {
+  $("placeCard").hidden = true;
+  $("mapLegend").classList.remove("behind");
+  if (report.pin) { map.removeLayer(report.pin); map.removeLayer(report.ring); report.pin = report.ring = null; }
+}
+
 function openReport(lat, lon, name) {
-  document.querySelector('.tabs [data-tab="report"]').click();
+  if (!desktopMQ.matches) document.querySelector('.tabs [data-tab="report"]').click();
   map.setView([lat, lon], Math.max(map.getZoom(), 11));
   makeReport(lat, lon, name);
   // On a phone the panel is under the map: bring the report into view
@@ -84,6 +108,7 @@ function openReport(lat, lon, name) {
 
 async function makeReport(lat, lon, name) {
   const token = ++report.token;
+  showPlaceCard();
   report.at = { lat, lon, name };
   const km = report.radius;
   if (report.pin) { map.removeLayer(report.pin); map.removeLayer(report.ring); }

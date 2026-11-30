@@ -477,3 +477,28 @@ html.cyr .brand-text b { font-size: 19px; }
   .map-legend { top: 60px; bottom: auto; left: 12px; right: auto; }
   .map-note { max-width: calc(100% - 24px); bottom: 64px; }
 }
+
+/* ---------- v6.3: sign in, download gate, place card on the map ---------- */
+.signin { font: 500 13.5px var(--body); color: var(--accent); text-decoration: none; padding: 6px 10px; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--sheet); white-space: nowrap; flex: none; }
+.signin:hover { border-color: var(--accent); }
+.gate { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px;
+  background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 6px; }
+.gate p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); max-width: 70ch; }
+.gate b { font-weight: 600; }
+#downloads button.small::before, #downloads a[download]::before, #dlFiltered::before, #dlAllGeo::before, #dlAllCsv::before { content: "🔒 "; font-size: .85em; }
+.place-card { position: absolute; top: 60px; left: 12px; z-index: 950; width: 380px; max-height: calc(100% - 84px); overflow: auto;
+  background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-lg); padding: 14px 16px 16px; }
+.place-card .pc-close { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; }
+.place-card .pc-close:hover { color: var(--ink); }
+.place-card #rBody h3 { font-size: 16px; margin-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.place-card .report-head h2 { font-size: 22px; padding-right: 24px; }
+.map-legend.behind { display: none; }
+@media (max-width: 640px) {
+  .signin { position: absolute; top: 10px; right: 140px; padding: 4px 8px; font-size: 12.5px; }
+  .brand { max-width: calc(100% - 220px); }
+}
+@media (max-width: 900px) { .place-card { display: none !important; } }
+.place-card .facts.mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.place-card .facts.mini .fact b { font-size: 20px; }
+.place-card .facts.mini .fact span { font-size: 11.5px; }

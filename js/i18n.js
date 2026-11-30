@@ -8,6 +8,10 @@
 //  This file also runs on the server for Telegram alerts (tools/telegram_alerts.mjs).
 // ============================================================
 
+// Accounts live in the Floot app: people sign in there to download data.
+const ACCOUNT_URL = "https://phm.floot.app";
+const SIGN_IN_URL = ACCOUNT_URL + "/login?next=%2Fdata";
+
 const LANGS = { en: "EN", ru: "РУ", tg: "ТҶ" };
 const LANG_NAMES = { en: "English", ru: "Русский", tg: "Тоҷикӣ" };
 
@@ -192,6 +196,19 @@ const TRANSLATIONS = [
    "Большинство землетрясений Памира глубокие (100–250 км под Гиндукушем) и ощущаются слабее мелких той же магнитуды. Мелкие землетрясения рядом с крутыми склонами могут вызвать камнепады и оползни.",
    "Аксари заминҷунбиҳои Помир чуқуранд (100–250 км дар зери Ҳиндукуш) ва нисбат ба заминҷунбиҳои начуқури ҳамон бузургӣ камтар ҳис мешаванд. Заминҷунбиҳои начуқур дар наздикии нишебиҳои баланд метавонанд сангрезӣ ва ярчро ба вуҷуд оранд."],
   ["USGS map", "Карта USGS", "Харитаи USGS"],
+
+  // --- sign in for downloads (v6.3) ---
+  ["Sign in", "Войти", "Ворид шудан"],
+  ["Sign in to download the data", "Войдите, чтобы скачать данные", "Барои боргирии маълумот ворид шавед"],
+  ["Downloads need a free account", "Для скачивания нужна бесплатная учётная запись", "Барои боргирӣ ҳисоби ройгон лозим аст"],
+  ["Browse the site register and the map freely. To download the datasets, sign in or create a free account; you then download them on the account page.",
+   "Реестр мест и карта открыты для всех. Чтобы скачать наборы данных, войдите или создайте бесплатную учётную запись — скачивание происходит на странице учётной записи.",
+   "Феҳристи ҷойҳо ва харита барои ҳама кушодаанд. Барои боргирии маълумот ворид шавед ё ҳисоби ройгон созед — боргирӣ дар саҳифаи ҳисоб анҷом мешавад."],
+  ["Sign in to download", "Войти и скачать", "Ворид шудан ва боргирӣ"],
+  ["Create a free account", "Создать бесплатную учётную запись", "Сохтани ҳисоби ройгон"],
+  ["Terrain", "Рельеф", "Релйеф"],
+  ["Full report", "Полный отчёт", "Ҳисоботи пурра"],
+  ["Close", "Закрыть", "Пӯшидан"],
 
   // --- earthquakes ---
   ["24 h", "24 ч", "24 соат"],
@@ -422,6 +439,12 @@ function translatePage() {
   if (sub) sub.textContent = t(sub.textContent.trim());
 
   const top = document.querySelector(".topbar");
+  if (top && !document.querySelector(".signin")) {
+    const a = document.createElement("a");
+    a.className = "signin"; a.href = SIGN_IN_URL; a.textContent = t("Sign in");
+    a.title = t("Sign in to download the data");
+    top.appendChild(a);
+  }
   if (top && !document.querySelector(".langs")) {
     const box = document.createElement("div");
     box.className = "langs"; box.setAttribute("role", "group"); box.setAttribute("aria-label", t("Language"));
