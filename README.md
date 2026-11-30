@@ -1,5 +1,7 @@
 # Pamir Hazard Watch
 
+**Live map:** https://pamir-hazard-map.github.io · **Telegram alerts:** https://t.me/pamir_hazard_watch
+
 A web app about natural hazards in Gorno-Badakhshan: a live hazard map with weather warnings, all the data to download,
 the story of past disasters, and a "what if" storm simulation.
 
@@ -234,7 +236,8 @@ BotFather answers with a **token** like `123456789:AAH…`. Keep it secret: anyo
 - *Secrets* → **New repository secret**: `TELEGRAM_BOT_TOKEN` = the token, and `TELEGRAM_CHAT_ID` = `@pamir_hazard_watch`
   (several chats: separate them with commas).
 - *Variables* (optional): `ALERT_LANGS` = `tg,ru` (default) or e.g. `tg,ru,en`; `SITE_URL` = the address of your published website,
-  so each message ends with a link to the map.
+  so each message ends with a link to the map
+  (`https://pamir-hazard-map.github.io`).
 
 **4. Merge into the main branch.** GitHub only runs scheduled jobs from the default branch.
 
