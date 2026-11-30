@@ -1,6 +1,6 @@
 // Service worker for the installable web app (PWA). Not used inside the Android app.
 // The list below is written by `npm run precache` (scripts/precache.mjs); run it after you add or change files.
-const VERSION = "bae190ba13b6";
+const VERSION = "41ab09cd8e51";
 const PRECACHE = /*PRECACHE*/[
  "css/style.css",
  "data/avalanche_db_shugnan_2017.js",

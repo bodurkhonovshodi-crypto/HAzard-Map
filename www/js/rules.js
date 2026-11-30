@@ -5,7 +5,7 @@
 // ============================================================
 
 // Public Telegram channel that gets these alerts (see tools/telegram_alerts.mjs). Leave "" to hide the link.
-const TELEGRAM_CHANNEL = "";   // e.g. "https://t.me/pamir_hazard_watch"
+const TELEGRAM_CHANNEL = "https://t.me/pamir_hazard_watch";
 
 const THRESHOLDS = {
   newSnowWatch_cm: 15,     // new snow in one day
