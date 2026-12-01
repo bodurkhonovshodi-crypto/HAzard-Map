@@ -2,44 +2,84 @@
 //  DATA PAGE: downloads, site register, links to more data
 // ============================================================
 
-// Free data sources for GBAO. Links were checked in October 2026.
+// Open data for GBAO and Tajikistan. Each item: [name, link, what it is, in this app?]
+// "map" = already a layer or live feed in this app. Links to home or project pages, which change less often.
 const SOURCES = [
-  { cat: "Boundaries", title: "Administrative boundaries", items: [
-    ["HDX: Tajikistan administrative boundaries (COD-AB)", "https://data.humdata.org/dataset/cod-ab-tjk", "Country, oblast and district borders from the Agency on Statistics (2017). Jamoats are not included."],
-    ["geoBoundaries", "https://www.geoboundaries.org/", "Open boundaries for every country; choose Tajikistan (TJK), levels ADM1–ADM2."],
+  { cat: "Boundaries", title: "Borders and place names", items: [
+    ["geoBoundaries: Tajikistan regions and districts", "https://www.geoboundaries.org/", "Open borders for ADM1 (regions) and ADM2 (districts), from OpenStreetMap. Licence ODbL.", "map"],
+    ["HDX: Tajikistan administrative boundaries (COD-AB)", "https://data.humdata.org/dataset/cod-ab-tjk", "The UN common operational boundaries used by humanitarian agencies, with official codes."],
+    ["GADM: Tajikistan", "https://gadm.org/download_country.html", "Borders down to jamoat level for many areas. Free for non-commercial use only."],
+    ["HDX: all Tajikistan datasets", "https://data.humdata.org/group/tjk", "Every dataset on the UN Humanitarian Data Exchange for Tajikistan: roads, health sites, population, floods and more."],
   ], how: "Clip to GBAO in QGIS, save as GeoJSON (EPSG:4326), then tools/geojson_to_js.py." },
-  { cat: "Population", title: "Where people live", items: [
-    ["WorldPop: population counts, 100 m", "https://hub.worldpop.org/project/categories?id=3", "Estimated people per 100 m cell, many years. Choose Tajikistan."],
-    ["Kontur Population: 400 m hexagons", "https://geo.btaa.org/catalog/38f46aa9-00dd-4ac9-98c9-5ecaea384c9f", "Population per hexagon as vector data; easy to clip and show as GeoJSON."],
+  { cat: "Population", title: "People and settlements", items: [
+    ["WorldPop: population counts, 100 m", "https://hub.worldpop.org/project/categories?id=3", "Estimated people per 100 m cell for many years, also by age and sex."],
+    ["Kontur Population (HDX)", "https://data.humdata.org/dataset/kontur-population-tajikistan", "Population in 400 m hexagons as vector data. Easy to clip and show as GeoJSON."],
+    ["Meta high-resolution population (HDX)", "https://data.humdata.org/organization/meta", "Population density maps at about 30 m, with children, elderly and women of reproductive age."],
     ["GHSL: built-up areas and settlements", "https://human-settlement.emergency.copernicus.eu/download.php", "Built-up surface and settlement classes from satellite images (EU JRC)."],
-  ], how: "Rasters: export a PNG and use tools/image_bounds.py. Hexagons: GeoJSON → tools/geojson_to_js.py." },
-  { cat: "NDVI", title: "Vegetation (NDVI) and satellite images", items: [
-    ["MODIS MOD13Q1: NDVI every 16 days, 250 m", "https://data.nasa.gov/dataset/modis-terra-vegetation-indices-16-day-l3-global-250m-sin-grid-v061-2eb0d", "Vegetation index since 2000. Good for seeing how slopes green up or lose plants."],
-    ["NASA AppEEARS", "https://appeears.earthdatacloud.nasa.gov/", "Draw a box around GBAO and download only that part of MODIS NDVI as GeoTIFF (free Earthdata account)."],
-    ["Copernicus Browser (Sentinel-2)", "https://browser.dataspace.copernicus.eu/", "10 m satellite images and ready NDVI views; look at a mudflow before and after (free account)."],
-  ], how: "Export a coloured PNG of your area and add it with tools/image_bounds.py." },
-  { cat: "Elevation", title: "Elevation (DEM)", items: [
-    ["Copernicus DEM GLO-30", "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM", "Global 30 m elevation model, free."],
-    ["OpenTopography: Copernicus 30 m DEM", "https://opentopography.org/node/3557", "Download the same DEM for a box you draw, as GeoTIFF."],
-  ], how: "Save as .asc in QGIS (Raster → Conversion → Translate) and run tools/dem_to_slope.py." },
-  { cat: "Land cover", title: "Land cover", items: [
-    ["ESA WorldCover 10 m (2020)", "https://zenodo.org/records/5571936", "Trees, grass, bare rock, snow and ice, water, built-up at 10 m."],
-    ["ESA WorldCover 2021", "https://worldcover2021.esa.int", "The newer 2021 version with a viewer."],
-  ], how: "Clip, style in QGIS, export PNG → tools/image_bounds.py." },
-  { cat: "Climate", title: "Rain, snow and temperature", items: [
-    ["Open-Meteo historical weather (ERA5)", "https://open-meteo.com/en/docs/historical-weather-api", "Daily rain, snow and temperature since 1940 for any point. The Simulation page uses it."],
-    ["CHIRPS daily rainfall", "https://www.chc.ucsb.edu/data/chirps", "Rainfall from satellites and stations, 0.05°, 1981 to now, public domain."],
-  ], how: "Use for thresholds: compare rain before past mudflows with normal years." },
-  { cat: "Glaciers", title: "Glaciers", items: [
-    ["Randolph Glacier Inventory 7 (NSIDC)", "https://nsidc.org/data/nsidc-0770/versions/7", "Outline of every glacier (around 2000) as shapefiles. Many GBAO mudflows start at glaciers."],
-  ], how: "Clip to GBAO, save as GeoJSON → tools/geojson_to_js.py." },
-  { cat: "Hazards", title: "Earthquake and landslide catalogues", items: [
-    ["USGS earthquake catalogue", "https://earthquake.usgs.gov/earthquakes/search/", "Search a box around GBAO and download all earthquakes as GeoJSON or KML."],
-    ["NASA Global Landslide Catalog", "https://data.nasa.gov/dataset/773bbf7e-d5b2-4474-8431-9f25144fd52e", "Landslides reported in news and reports worldwide, with date and place."],
-  ], how: "GeoJSON → open it on the Map page, or keep it with tools/geojson_to_js.py." },
-  { cat: "OSM", title: "Roads, rivers, buildings (OpenStreetMap)", items: [
+    ["Microsoft building footprints", "https://github.com/microsoft/GlobalMLBuildingFootprints", "Building outlines detected by machine learning from satellite images, worldwide."],
+    ["Overture Maps: buildings and places", "https://overturemaps.org/download/", "Open buildings, places and roads, combined from OpenStreetMap and other sources."],
+    ["Agency on Statistics of Tajikistan", "https://www.stat.tj/", "Official census and yearly statistics by region and district (Tajik, Russian, English)."],
+  ], how: "Rasters: export a PNG and use tools/image_bounds.py. Hexagons or buildings: GeoJSON → tools/geojson_to_js.py." },
+  { cat: "OSM", title: "Roads, rivers, schools, clinics (OpenStreetMap)", items: [
     ["Geofabrik: Tajikistan OpenStreetMap", "https://download.geofabrik.de/asia/tajikistan.html", "Roads, rivers, buildings and places as shapefiles or GeoPackage, updated every day."],
+    ["HOT Export Tool", "https://export.hotosm.org/", "Draw a box around a valley and download only the OpenStreetMap layers you choose (schools, bridges …)."],
+    ["healthsites.io", "https://healthsites.io/", "Hospitals, clinics and pharmacies from OpenStreetMap, ready to download."],
+    ["GRIP global roads", "https://www.globio.info/download-grip-dataset", "Road network with road types, for distance and access studies."],
   ], how: "Clip to your valley first; whole-country layers are too big for a web page." },
+  { cat: "Elevation", title: "Elevation and slopes (DEM)", items: [
+    ["Copernicus DEM GLO-30", "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM", "The best free 30 m elevation model for the Pamirs."],
+    ["OpenTopography: global DEMs", "https://opentopography.org/node/3557", "Download Copernicus, SRTM or ALOS DEMs for a box you draw, as GeoTIFF."],
+    ["ALOS World 3D 30 m (JAXA)", "https://www.eorc.jaxa.jp/ALOS/en/aw3d30/", "Another free 30 m DEM; good to compare in steep terrain."],
+    ["NASA SRTM", "https://www.earthdata.nasa.gov/data/instruments/srtm", "The classic 30 m DEM from 2000 (free NASA Earthdata account)."],
+  ], how: "Save as .asc in QGIS (Raster → Conversion → Translate) and run tools/dem_to_slope.py." },
+  { cat: "Land cover", title: "Land cover, vegetation and satellite images", items: [
+    ["ESA WorldCover 10 m", "https://esa-worldcover.org/en", "Trees, grass, bare rock, snow and ice, water and built-up land at 10 m (2020 and 2021)."],
+    ["Dynamic World", "https://dynamicworld.app/", "Land cover at 10 m for every Sentinel-2 image: see changes month by month."],
+    ["MODIS NDVI, 250 m every 16 days", "https://www.earthdata.nasa.gov/data/catalog/lpcloud-mod13q1-061", "Vegetation greenness since 2000: dry years, overgrazing, recovery after mudflows."],
+    ["NASA AppEEARS", "https://appeears.earthdatacloud.nasa.gov/", "Draw a box around GBAO and download only that part of MODIS or Landsat data."],
+    ["Copernicus Browser (Sentinel-2)", "https://browser.dataspace.copernicus.eu/", "10 m satellite images every few days; compare a slope before and after an event."],
+  ], how: "Export a coloured PNG of your area and add it with tools/image_bounds.py." },
+  { cat: "Climate", title: "Weather and climate", items: [
+    ["Open-Meteo forecast and history (ERA5)", "https://open-meteo.com/", "Daily rain, snow and temperature since 1940 and a 16-day forecast for any point. Used by the warnings.", "map"],
+    ["Agency for Hydrometeorology of Tajikistan", "http://www.meteo.tj/", "Official forecasts, warnings and station data for Tajikistan."],
+    ["CHIRPS daily rainfall", "https://www.chc.ucsb.edu/data/chirps", "Rainfall from satellites and stations, 0.05°, 1981 to now, public domain."],
+    ["ERA5 (Copernicus Climate Data Store)", "https://cds.climate.copernicus.eu/", "Hourly weather since 1940 on a 30 km grid: snow depth, rain, temperature, wind."],
+    ["WorldClim", "https://www.worldclim.org/data/index.html", "Average monthly climate at 1 km, plus future climate scenarios."],
+    ["CHELSA climate", "https://chelsa-climate.org/", "High-resolution climate (1 km) that handles mountains better than many models."],
+    ["World Bank Climate Change Knowledge Portal", "https://climateknowledgeportal.worldbank.org/country/tajikistan", "Past and future temperature and rainfall for Tajikistan, with charts."],
+  ], how: "Use for thresholds: compare rain and snow before past avalanches and mudflows with normal years." },
+  { cat: "Snow & ice", title: "Snow, glaciers and lakes", items: [
+    ["Natural Earth: glaciated areas, rivers, lakes", "https://www.naturalearthdata.com/", "Simple public-domain layers for overview maps.", "map"],
+    ["Randolph Glacier Inventory 7 (NSIDC)", "https://nsidc.org/data/nsidc-0770/versions/7", "Outline of every glacier (around 2000). Many GBAO mudflows start at glaciers."],
+    ["GLIMS glacier database", "https://www.glims.org/maps/glims", "Glacier outlines from many years: see how glaciers shrink."],
+    ["MODIS snow cover, daily (NSIDC)", "https://nsidc.org/data/mod10a1/versions/61", "Where there is snow each day since 2000, 500 m. Useful to check avalanche winters."],
+    ["JRC Global Surface Water", "https://global-surface-water.appspot.com/", "Where water was seen since 1984: new glacier lakes, river changes, Lake Sarez."],
+  ], how: "Clip to GBAO, save as GeoJSON → tools/geojson_to_js.py. Watch new or growing lakes below glaciers (outburst risk)." },
+  { cat: "Earthquakes", title: "Earthquakes and faults", items: [
+    ["USGS earthquake catalogue", "https://earthquake.usgs.gov/earthquakes/search/", "Every recorded earthquake with magnitude and depth, as GeoJSON or KML. Live in this app.", "map"],
+    ["GEM Global Active Faults", "https://github.com/GEMScienceTools/gem-global-active-faults", "Faults that moved in recent geological time, with type and slip rate. Licence CC BY-SA 4.0.", "map"],
+    ["GEM global seismic hazard map", "https://www.globalquakemodel.org/product/global-seismic-hazard-map", "How strongly the ground is likely to shake: the whole of GBAO is high."],
+    ["EMSC earthquakes", "https://www.emsc-csem.org/", "Fast earthquake reports and 'felt' reports from people, often before other agencies."],
+    ["ISC bulletin", "http://www.isc.ac.uk/iscbulletin/search/", "The most complete catalogue of past earthquakes, including small ones, back to 1904."],
+  ], how: "GeoJSON → open it on the Map page, or keep it with tools/geojson_to_js.py." },
+  { cat: "Landslides", title: "Landslides, mudflows and floods", items: [
+    ["NASA Global Landslide Catalog", "https://data.nasa.gov/dataset/global-landslide-catalog-export", "Landslides reported in news and reports worldwide, with dates and deaths."],
+    ["NASA landslide nowcast (LHASA)", "https://gpm.nasa.gov/landslides/", "Where heavy rain may cause landslides right now, updated every day."],
+    ["GloFAS flood forecasts", "https://global-flood.emergency.copernicus.eu/", "River flood forecasts up to 30 days ahead for large rivers like the Panj."],
+    ["Copernicus Emergency Management (rapid mapping)", "https://emergency.copernicus.eu/", "Damage maps made after big disasters, including past floods in Tajikistan."],
+    ["ThinkHazard!", "https://thinkhazard.org/", "Search Tajikistan or a district: level of each natural hazard and what to do about it."],
+  ], how: "Add past events to data/events.js, or points with tools/geojson_to_js.py." },
+  { cat: "Risk", title: "Disaster risk and response", items: [
+    ["ReliefWeb: Tajikistan", "https://reliefweb.int/country/tjk", "Reports, maps and updates on disasters in Tajikistan from UN agencies and NGOs."],
+    ["INFORM Risk Index", "https://drmkc.jrc.ec.europa.eu/inform-index", "Country risk scores for hazards, vulnerability and coping capacity (EU JRC)."],
+    ["GFDRR: Tajikistan", "https://www.gfdrr.org/en/tajikistan", "World Bank disaster risk projects and studies for Tajikistan."],
+    ["UNOSAT maps", "https://unosat.org/products/", "Satellite damage and flood maps made by the UN after disasters."],
+    ["Aga Khan Agency for Habitat (AKAH)", "https://the.akdn/en/how-we-work/our-agencies/aga-khan-agency-habitat", "Hazard and vulnerability assessments for GBAO villages; source of the Khorog rockfall data in this app."],
+  ], how: "Use for context and to find studies for your valley." },
+  { cat: "Statistics", title: "Statistics and indicators", items: [
+    ["World Bank Open Data: Tajikistan", "https://data.worldbank.org/country/tajikistan", "Population, poverty, health and economy indicators over time."],
+    ["HDX HAPI / subnational data", "https://data.humdata.org/group/tjk", "Subnational indicators where available (food security, population by district)."],
+  ], how: "Join numbers to districts by name, then show them with the GBAO districts layer." },
 ];
 
 let rows = [];
@@ -133,11 +173,14 @@ function renderTable() {
 }
 
 function buildSources() {
-  $("sources").innerHTML = SOURCES.map(s => `<div class="src">
-    <h3><span class="cat">${esc(s.cat)}</span>${esc(s.title)}</h3>
-    <ul>${s.items.map(([t, u, d]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a><span>${esc(d)}</span></li>`).join("")}</ul>
-    <p class="how"><b>Add it:</b> ${esc(s.how)}</p>
-  </div>`).join("");
+  renderSources();
+  $("srcSearch").addEventListener("input", renderSources);
+  $("srcCats").addEventListener("click", e => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    srcCat = b.dataset.cat;
+    $("srcCats").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.cat === srcCat));
+    renderSources();
+  });
 }
 
 // ---------- downloads go through a free account (the Floot app at ACCOUNT_URL) ----------
@@ -150,4 +193,27 @@ document.addEventListener("click", e => {
   e.preventDefault(); e.stopImmediatePropagation();
   location.href = SIGN_IN_URL;
 }, true);
+
+// ---------- the data catalogue: search and filter ----------
+let srcCat = "";
+function renderSources() {
+  if (!$("srcCats").children.length) {
+    const n = SOURCES.reduce((a, s) => a + s.items.length, 0), onMap = SOURCES.flatMap(s => s.items).filter(i => i[3]).length;
+    $("srcCount").textContent = t("{n} sources · {m} already in this app", { n, m: onMap });
+    $("srcCats").innerHTML = `<button type="button" class="preset" data-cat="" aria-pressed="true">${t("All")}</button>` +
+      `<button type="button" class="preset" data-cat="map" aria-pressed="false">✓ ${t("In this app")}</button>` +
+      SOURCES.map(s => `<button type="button" class="preset" data-cat="${esc(s.cat)}" aria-pressed="false">${esc(t(s.cat))}</button>`).join("");
+  }
+  const q = $("srcSearch").value.trim().toLowerCase();
+  const html = SOURCES.map(s => {
+    const items = s.items.filter(it => (srcCat === "map" ? it[3] : !srcCat || srcCat === s.cat) && (!q || (it[0] + " " + it[2] + " " + s.title).toLowerCase().includes(q)));
+    if (!items.length) return "";
+    return `<div class="src">
+      <h3><span class="cat">${esc(t(s.cat))}</span>${esc(s.title)}</h3>
+      <ul>${items.map(([ti, u, d, inApp]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(ti)}</a>${inApp ? `<em class="inapp">✓ ${t("In this app")}</em>` : ""}<span>${esc(d)}</span></li>`).join("")}</ul>
+      <p class="how"><b>${t("Add it:")}</b> ${esc(s.how)}</p>
+    </div>`;
+  }).join("");
+  $("sources").innerHTML = html || `<p class="empty">${t("Nothing found. Try another word.")}</p>`;
+}
 

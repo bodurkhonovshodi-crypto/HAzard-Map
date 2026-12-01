@@ -286,6 +286,13 @@ The thresholds are drafts. Check them against past avalanche dates and talk to s
 | Damaged houses (Roshtqala, Ishkashim, Shugnan, Rushan) | 4 Excel lists + HVRA reports | 30 villages (11 with position) |
 | Largest mudflows in GBAO | atlas map 155 «Селевые явления» | 4 |
 | Slope maps | your 4 DEMs | 4 layers |
+| GBAO districts, Tajikistan regions | geoBoundaries gbOpen TJK (OpenStreetMap, ODbL 1.0) | 7 districts, 5 regions |
+| Active faults | GEM Global Active Faults (Styron & Pagani 2020, CC BY-SA 4.0) | 109 faults |
+| Rivers, lakes, glaciated areas | Natural Earth 10 m (public domain) | overview layers |
+
+The open-data layers are clipped to Tajikistan (66.3–75.4°E, 36.4–41.1°N) and switched on in the Map page's **Layers** tab.
+The **Data** page lists 53 more free sources for GBAO and Tajikistan (borders, population, roads, DEMs, land cover, climate,
+snow and glaciers, earthquakes, landslides and floods, risk, statistics), with search and filters.
 
 Background used for the rules (not drawn on the map): the HVRA reports after the 7 December 2015 earthquake,
 the 2017 avalanche inventory report for GBAO, and the OSCE report "Опасные природные явления в Таджикистане" (2018).
