@@ -65,6 +65,8 @@ function setupReport() {
     openReport(lat, lon);
   });
   $("rBody").addEventListener("click", e => {
+    const go = e.target.closest("[data-goto]");
+    if (go) { e.preventDefault(); const [la, lo] = go.dataset.goto.split(",").map(Number); map.setView([la, lo], Math.max(map.getZoom(), 14)); }
     const row = e.target.closest("[data-site]");
     if (row) {
       const s = SITES.find(x => x.id === row.dataset.site);
@@ -137,6 +139,19 @@ async function makeReport(lat, lon, name) {
   const events = EVENTS.filter(e => typeof e.lat === "number" && distanceKm(lat, lon, e.lat, e.lon) <= 30)
     .map(e => ({ e, d: distanceKm(lat, lon, e.lat, e.lon) })).sort((a, b) => a.d - b.d);
 
+  // People living within the circle (Kontur 400 m hexagons) and the nearest village, school and clinic (OpenStreetMap)
+  const POP = POPULATION[0];
+  const people = POP ? POP.cells.reduce((a, [la, lo, n]) => (distanceKm(lat, lon, la, lo) <= km ? a + n : a), 0) : null;
+  const nearestIn = id => {
+    const g = GEOLAYERS.find(x => x.id === id); if (!g) return null;
+    let best = null;
+    for (const f of g.geojson.features) { const [lo, la] = f.geometry.coordinates; const d = distanceKm(lat, lon, la, lo); if (!best || d < best.d) best = { f, d, la, lo }; }
+    return best;
+  };
+  const services = [["villages", "Nearest village"], ["schools", "Nearest school"], ["health", "Nearest health facility"]]
+    .map(([id, label]) => ({ label, n: nearestIn(id) })).filter(x => x.n);
+  const fmtD = d => (d < 1 ? Math.round(d * 1000) + " m" : round1(d) + " km");
+
   // One-line summary (idea from the Floot version of the app)
   const within1km = near.filter(x => x.d <= 1).length;
   const exposure = within1km || insideZones.length || Object.keys(byHazard).length >= 2 ? "many" : near.length || events.length ? "some" : "none";
@@ -165,12 +180,17 @@ async function makeReport(lat, lon, name) {
     <table class="report-table"><tbody>${rows}</tbody></table>
     <div class="facts mini">
       <div class="fact"><b>${near.length}</b><span>${t("mapped hazard places within {km} km", { km })}</span></div>
+      ${people !== null ? `<div class="fact"><b>${people ? "≈ " + fmtNum(Math.round(people / 10) * 10) : "–"}</b><span>${t("people live within {km} km (Kontur 2023)", { km })}</span></div>` : ""}
       <div class="fact"><b>${households || "–"}</b><span>${t("households at risk (mapped sites)")}</span></div>
       <div class="fact"><b>${damaged || "–"}</b><span>${t("houses damaged in past events")}</span></div>
     </div>
     ${near.length ? `<h3>${t("Nearest places")}</h3><ol class="rank">${near.slice(0, 12).map(x => `
       <li data-site="${esc(x.s.id)}"><i class="dot" style="background:${HAZARD_COLORS[x.s.hazard] || "#555"}"></i><span>${esc(x.s.name)}${x.s.place && x.s.place !== x.s.name ? " · " + esc(x.s.place) : ""} <small>${esc(datasetLabel(x.s.dataset))}</small></span><small>${x.d < 1 ? Math.round(x.d * 1000) + " m" : round1(x.d) + " km"}</small></li>`).join("")}</ol>
       ${near.length > 12 ? `<p class="hint">${t("And {n} more. Make the circle smaller to see only the closest.", { n: near.length - 12 })}</p>` : ""}` : ""}
+    ${services.length ? `<h3>${t("Nearest villages and services")}</h3><ul class="plain">${services.map(({ label, n }) => {
+      const p = n.f.properties;
+      return `<li><a href="#" data-goto="${n.la},${n.lo}">${esc(p.Name || p["Name (Latin)"] || t(p.Type))}</a>${p["Name (Latin)"] && p.Name ? ` <small style="display:inline">${esc(p["Name (Latin)"])}</small>` : ""} <small>${t(label)} · ${t(p.Type || "")} · ${fmtD(n.d)}</small></li>`;
+    }).join("")}</ul>` : ""}
     ${events.length ? `<h3>${t("Past disasters within 30 km")}</h3><ul class="plain">${events.map(({ e, d }) =>
       `<li><a href="events.html#ev-${esc(e.id)}">${esc(e.title)}</a> <small>${esc(e.dateText || e.date || "")} · ${round1(d)} km</small></li>`).join("")}</ul>` : ""}
     <h3>${t("Strongest earthquakes within 50 km (M4+, last 30 years)")}</h3>

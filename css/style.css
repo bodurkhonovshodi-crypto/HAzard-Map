@@ -509,3 +509,11 @@ html.cyr .brand-text b { font-size: 19px; }
   border-radius: 3px; padding: 1px 6px; justify-self: start; }
 .src li { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 640px) { .src-tools input[type=search] { min-width: 0; width: 100%; } }
+
+/* ---------- v6.5: population, services ---------- */
+.pop-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font: 11px var(--mono); color: var(--muted); padding-left: 22px; }
+.pop-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.pop-legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; opacity: .8; }
+.place-card .facts.mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.place-card .facts.mini .fact:nth-child(3) { padding-left: 0; border-left: 0; }
+table.glide .tag { color: var(--accent); background: var(--accent-soft); }

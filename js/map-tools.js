@@ -15,6 +15,11 @@ function searchIndex() {
   const items = [];
   for (const s of SITES) if (s.hasLocation) items.push({ kind: HAZARD_NAMES[s.hazard] || t("Site"), label: s.name + (s.place && s.place !== s.name ? " · " + s.place : ""),
     text: [s.name, s.place, s.place_ru, s.district, s.jamoat].filter(Boolean).join(" ").toLowerCase(), lat: s.lat, lon: s.lon, site: s.id });
+  const vil = GEOLAYERS.find(g => g.id === "villages");
+  if (vil) for (const f of vil.geojson.features) {
+    const p = f.properties, [lo, la] = f.geometry.coordinates;
+    items.push({ kind: t(p.Type || "Village"), label: p.Name + (p["Name (Latin)"] ? " · " + p["Name (Latin)"] : ""), text: [p.Name, p["Name (Latin)"], p.District].filter(Boolean).join(" ").toLowerCase(), lat: la, lon: lo });
+  }
   for (const sec of SECTIONS) items.push({ kind: t("Valley"), label: nameIn(LANG, sec), text: [sec.name, sec.name_ru, sec.name_tg].filter(Boolean).join(" ").toLowerCase(), lat: sec.lat, lon: sec.lon });
   for (const e of EVENTS) if (typeof e.lat === "number") items.push({ kind: t("Past disaster"), label: e.title, text: [e.title, e.place].join(" ").toLowerCase(), lat: e.lat, lon: e.lon });
   return items;

@@ -13,7 +13,7 @@ const SOURCES = [
   ], how: "Clip to GBAO in QGIS, save as GeoJSON (EPSG:4326), then tools/geojson_to_js.py." },
   { cat: "Population", title: "People and settlements", items: [
     ["WorldPop: population counts, 100 m", "https://hub.worldpop.org/project/categories?id=3", "Estimated people per 100 m cell for many years, also by age and sex."],
-    ["Kontur Population (HDX)", "https://data.humdata.org/dataset/kontur-population-tajikistan", "Population in 400 m hexagons as vector data. Easy to clip and show as GeoJSON."],
+    ["Kontur Population (HDX)", "https://data.humdata.org/dataset/kontur-population-tajikistan", "Population in 400 m hexagons (2023). On the map as a layer, and the place report counts people within the circle. Licence CC BY 4.0.", "map"],
     ["Meta high-resolution population (HDX)", "https://data.humdata.org/organization/meta", "Population density maps at about 30 m, with children, elderly and women of reproductive age."],
     ["GHSL: built-up areas and settlements", "https://human-settlement.emergency.copernicus.eu/download.php", "Built-up surface and settlement classes from satellite images (EU JRC)."],
     ["Microsoft building footprints", "https://github.com/microsoft/GlobalMLBuildingFootprints", "Building outlines detected by machine learning from satellite images, worldwide."],
@@ -23,7 +23,10 @@ const SOURCES = [
   { cat: "OSM", title: "Roads, rivers, schools, clinics (OpenStreetMap)", items: [
     ["Geofabrik: Tajikistan OpenStreetMap", "https://download.geofabrik.de/asia/tajikistan.html", "Roads, rivers, buildings and places as shapefiles or GeoPackage, updated every day."],
     ["HOT Export Tool", "https://export.hotosm.org/", "Draw a box around a valley and download only the OpenStreetMap layers you choose (schools, bridges …)."],
+    ["HOT OpenStreetMap exports (HDX): villages, roads, schools, health", "https://data.humdata.org/organization/hot", "Updated monthly. GBAO villages, main roads, schools and health facilities are on the map; the place report names the nearest ones. Licence ODbL.", "map"],
     ["healthsites.io", "https://healthsites.io/", "Hospitals, clinics and pharmacies from OpenStreetMap, ready to download."],
+    ["Travel time to schools and hospitals (HeiGIT, HDX)", "https://data.humdata.org/dataset/tajikistan-accessibility-indicators", "How long people need to reach the nearest school or hospital, by area."],
+    ["Road surface and passability (HDX)", "https://data.humdata.org/dataset/tajikistan-planet-road-surface-data", "Paved or unpaved, width and passability of roads from satellite images."],
     ["GRIP global roads", "https://www.globio.info/download-grip-dataset", "Road network with road types, for distance and access studies."],
   ], how: "Clip to your valley first; whole-country layers are too big for a web page." },
   { cat: "Elevation", title: "Elevation and slopes (DEM)", items: [
@@ -68,16 +71,22 @@ const SOURCES = [
     ["GloFAS flood forecasts", "https://global-flood.emergency.copernicus.eu/", "River flood forecasts up to 30 days ahead for large rivers like the Panj."],
     ["Copernicus Emergency Management (rapid mapping)", "https://emergency.copernicus.eu/", "Damage maps made after big disasters, including past floods in Tajikistan."],
     ["ThinkHazard!", "https://thinkhazard.org/", "Search Tajikistan or a district: level of each natural hazard and what to do about it."],
+    ["GLIDE disaster events for Tajikistan (HDX)", "https://data.humdata.org/dataset/tjk-glide-events", "77 recorded disasters since 1998 with deaths and people affected. Shown as a table on the Past disasters page.", "map"],
+    ["EM-DAT: Tajikistan disaster profile (HDX)", "https://data.humdata.org/dataset/emdat-country-profiles-tjk", "Disaster counts, deaths and losses per year from the international disaster database."],
+    ["Satellite damage map, April 2025 earthquake (EOS, HDX)", "https://data.humdata.org/dataset/eos-rs-tajikistan-afghanistan-earthquakes-apr-2025", "Where the ground surface changed after the April 2025 earthquakes (damage proxy map)."],
   ], how: "Add past events to data/events.js, or points with tools/geojson_to_js.py." },
   { cat: "Risk", title: "Disaster risk and response", items: [
     ["ReliefWeb: Tajikistan", "https://reliefweb.int/country/tjk", "Reports, maps and updates on disasters in Tajikistan from UN agencies and NGOs."],
     ["INFORM Risk Index", "https://drmkc.jrc.ec.europa.eu/inform-index", "Country risk scores for hazards, vulnerability and coping capacity (EU JRC)."],
+    ["INFORM subnational risk 2021, Central Asia (HDX)", "https://data.humdata.org/dataset/inform-subnational-risk-index-for-caucasus-and-central-asia", "Risk scores for each region of Tajikistan. In the popups of the Tajikistan regions layer: GBAO has landslide hazard 10/10 and overall risk High.", "map"],
+    ["Protected areas (UNEP-WCMC, HDX)", "https://data.humdata.org/dataset/unep_wdpca_tjk", "Tajik National Park and other protected areas."],
     ["GFDRR: Tajikistan", "https://www.gfdrr.org/en/tajikistan", "World Bank disaster risk projects and studies for Tajikistan."],
     ["UNOSAT maps", "https://unosat.org/products/", "Satellite damage and flood maps made by the UN after disasters."],
     ["Aga Khan Agency for Habitat (AKAH)", "https://the.akdn/en/how-we-work/our-agencies/aga-khan-agency-habitat", "Hazard and vulnerability assessments for GBAO villages; source of the Khorog rockfall data in this app."],
   ], how: "Use for context and to find studies for your valley." },
   { cat: "Statistics", title: "Statistics and indicators", items: [
     ["World Bank Open Data: Tajikistan", "https://data.worldbank.org/country/tajikistan", "Population, poverty, health and economy indicators over time."],
+    ["OCHA population statistics 2019 (HDX)", "https://data.humdata.org/dataset/cod-ps-tjk", "Official population by region, sex and age. In the popups of the Tajikistan regions layer.", "map"],
     ["HDX HAPI / subnational data", "https://data.humdata.org/group/tjk", "Subnational indicators where available (food security, population by district)."],
   ], how: "Join numbers to districts by name, then show them with the GBAO districts layer." },
 ];
