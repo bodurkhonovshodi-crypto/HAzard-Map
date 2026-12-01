@@ -148,7 +148,7 @@ function setupLayerToggles() {
       ${sets.map(s => `<label class="lg-check"><input type="checkbox" data-ds="${esc(s.title)}" checked><span>${esc(s.title)}</span><small>${s.n}</small></label>`).join("")}
     </div>`).join("") +
     (GEOLAYERS.length ? `<div class="ds-group"><div class="ds-title">${t("Other layers")}</div>${GEOLAYERS.map(g =>
-      `<label class="lg-check"><input type="checkbox" data-geo="${esc(g.title)}" ${g.show !== false ? "checked" : ""}><span>${esc(g.title)}</span></label>`).join("")}</div>` : "") +
+      `<label class="lg-check"><input type="checkbox" data-geo="${esc(g.title)}" ${g.show !== false ? "checked" : ""}><span>${esc(t(g.title))}</span></label>`).join("")}</div>` : "") +
     `<div class="ds-group"><div class="ds-title">${t("Monitoring")}</div>
       <label class="lg-check"><input type="checkbox" data-quakes checked><span>${t("Earthquakes (USGS, live)")}</span></label>
       <label class="lg-check"><input type="checkbox" data-labels checked><span>${t("Valley alert labels")}</span></label></div>`;

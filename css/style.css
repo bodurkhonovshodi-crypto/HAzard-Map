@@ -502,3 +502,10 @@ html.cyr .brand-text b { font-size: 19px; }
 .place-card .facts.mini { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .place-card .facts.mini .fact b { font-size: 20px; }
 .place-card .facts.mini .fact span { font-size: 11.5px; }
+
+/* ---------- v6.4: data catalogue ---------- */
+.src-tools input[type=search] { min-width: 320px; }
+.inapp { font: 500 10.5px var(--mono); font-style: normal; letter-spacing: .04em; text-transform: uppercase; color: var(--ok); background: var(--ok-soft);
+  border-radius: 3px; padding: 1px 6px; justify-self: start; }
+.src li { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px) { .src-tools input[type=search] { min-width: 0; width: 100%; } }

@@ -90,8 +90,13 @@
   </section>
 
   <section class="block">
-    <h2>More free data for GBAO</h2>
-    <p>Checked sources for the region. Most let you draw a box around GBAO and download just that part. After downloading, see "Put new data into the app" below.</p>
+    <h2 data-i18n>All open data for GBAO and Tajikistan</h2>
+    <p data-i18n>Free sources for borders, people, roads, terrain, land cover, weather, snow and glaciers, earthquakes, landslides and floods, risk and statistics. Most let you draw a box around GBAO and download just that part. Sources marked “In this app” are already on the map. After downloading others, see “Put new data into the app” below.</p>
+    <div class="tools src-tools">
+      <input id="srcSearch" type="search" placeholder="Search sources: glacier, population, roads …" data-i18n-placeholder aria-label="Search sources">
+      <span class="hint" id="srcCount"></span>
+    </div>
+    <div class="presets" id="srcCats"></div>
     <div class="src-grid" id="sources"></div>
   </section>
 

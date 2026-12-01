@@ -22,8 +22,13 @@ const DATA_FILES = [
   "data/overlay_slope_dem_C.js",
   "data/overlay_slope_dem_D.js",
 
-  // GeoJSON layers (boundaries, population …) — made with tools/geojson_to_js.py
-  // "data/layer_gbao_districts.js",
+  // GeoJSON layers (boundaries, faults, rivers …). Switch them on in the Map page's Layers tab.
+  "data/layer_gbao_districts.js",        // geoBoundaries (OpenStreetMap), shown by default
+  "data/layer_tajikistan_regions.js",    // geoBoundaries (OpenStreetMap)
+  "data/layer_active_faults.js",         // GEM Global Active Faults
+  "data/layer_rivers.js",                // Natural Earth
+  "data/layer_lakes.js",                 // Natural Earth
+  "data/layer_glaciated_areas.js",       // Natural Earth
 
   // Past disasters for the "Past disasters" page
   "data/events.js",
