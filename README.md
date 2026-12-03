@@ -5,6 +5,40 @@
 A web app about natural hazards in Gorno-Badakhshan: a live hazard map with weather warnings, all the data to download,
 the story of past disasters, and a "what if" storm simulation.
 
+## What's new in v7: scientific correctness (after the V6 critical review)
+
+Version 7 does not add features; it makes the existing ones honest and defensible. Details: **methodology.html**.
+
+- **Unknown is not safe.** Missing forecast values stay missing (no more `0 mm` or `−99 °C`). If a hazard's inputs are missing,
+  its status is *Unknown (grey)*, never green. If the forecast cannot be loaded, the map shows Unknown; it no longer switches to a
+  test scenario by itself. A forecast older than 6 hours counts as Unknown.
+- **Day by day.** Each forecast day is checked on its own, with the snow of the two days before it. Values from different days are
+  no longer combined into a weather situation that never happens. Outlooks give the expected period.
+- **Each hazard on its own.** Avalanche, rockfall and mudflow get separate levels; every site is coloured by its own hazard.
+- **Honest words.** *No threshold exceeded / Elevated / High trigger conditions (experimental) / Unknown*. Outlooks say they are
+  experimental, not validated, and not official. "All clear" became "thresholds no longer exceeded — this does not mean safe".
+- **Simulation separated.** A striped *SIMULATION* banner; the thresholds in the Lab tab are used for simulations only.
+- **Local hazard inventory** instead of "Low/Moderate/High": the report shows what is mapped and how close, says when an area is
+  *not surveyed*, and explains that distance is not risk.
+- **Storm statistics:** years with gaps are left out, Gumbel and GEV are fitted with L-moments, 90% bootstrap ranges are shown,
+  and storm probability is separated from disaster probability.
+- **Data quality:** metadata for every dataset (source, year, method, positional uncertainty, verification, licence) on the Data page;
+  coordinates rounded to their real precision; likely duplicates between inventories flagged and not counted twice.
+- **Reliability:** automated tests (`npm test`, also run by GitHub Actions on every change); a red bar when a data file fails to load;
+  Leaflet loaded with integrity hashes; the Telegram job fails visibly (and sends nothing) when the forecast cannot be checked.
+
+Still to do (needs data, specialists or partners): calibrate and validate the thresholds on past events, terrain analysis,
+reconcile duplicates with the data owners, georeference the remaining villages, document licences, native-speaker review,
+and work with Hydromet and KChS. See the roadmap on the Methodology page.
+
+### Tests
+
+```
+npm test
+```
+
+Needs Node 20 or newer, nothing to install.
+
 ## What's new in v6.1: languages and Telegram alerts
 
 - **Tajik and Russian** (`js/i18n.js`): the EN / РУ / ТҶ buttons at the top of every page switch the language; the choice is remembered.
@@ -243,6 +277,16 @@ BotFather answers with a **token** like `123456789:AAH…`. Keep it secret: anyo
 
 **5. Test it.** GitHub → **Actions → Telegram alerts → Run workflow**, tick *Send a test message*. Your channel should get a test message
 in each language with the current status of all valleys. After that it runs by itself every 30 minutes.
+
+**Make it reliable (recommended).** GitHub often delays or skips scheduled runs for small projects. A free outside timer fixes this:
+1. GitHub → your picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+   Repository access: *Only select repositories* → this repository. Permissions: **Actions: Read and write**. Copy the token.
+2. On **cron-job.org** (free account) → *Create cronjob*:
+   - URL: `https://api.github.com/repos/pamir-hazard-map/pamir-hazard-map.github.io/actions/workflows/telegram-alerts.yml/dispatches`
+   - Schedule: every 30 minutes
+   - Advanced → Request method **POST**; headers `Authorization: Bearer <your token>`, `Accept: application/vnd.github+json`;
+     request body `{"ref":"main"}`
+3. Save and press *Test run*: a new run appears in the Actions tab.
 
 **6. Show the channel on the website:** put its link in `TELEGRAM_CHANNEL` at the top of `js/rules.js`. The Alerts tab then shows a
 "Get these alerts on Telegram" button.

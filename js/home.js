@@ -3,11 +3,14 @@
 // ============================================================
 
 const REFRESH_HOURS = 3;
+const STALE_HOURS = 6;   // a live forecast older than this is not used: statuses become Unknown
 const state = {
-  mode: "live",          // "live" or "manual"
-  weather: {},           // section id -> { newSnow, snow3d, rain, tmax }
-  results: {},           // section id -> assessWeather() result
-  updated: null,
+  mode: "live",          // "live" or "manual" (simulation)
+  days: {},              // live: section id -> [{ date, snow, rain, tmax }] (2 past days, today, 2 forecast days; null = missing)
+  weather: {},           // simulation: section id -> { newSnow, snow3d, rain, tmax }
+  results: {},           // section id -> assessForecast() / assessWeather() result
+  updated: null,         // when the live forecast was fetched
+  forecastError: null,
   notified: new Set(),
 };
 let map, markers, sectionLabels, datasetLayers, layerControl, baseLayers, overlayLayersAll, geoLayersAll;
@@ -85,8 +88,9 @@ function buildOverlayControls(overlayLayers) {
   });
 }
 
+// Research lab: changed thresholds are used for SIMULATIONS only. Live monitoring always uses
+// DEFAULT_THRESHOLDS from js/rules.js, so experiments never change what the public sees.
 const RULES_KEY = "phw-thresholds";
-const DEFAULT_THRESHOLDS = { ...THRESHOLDS };
 function buildRules() {
   try { Object.assign(THRESHOLDS, JSON.parse(localStorage.getItem(RULES_KEY) || "{}")); } catch (_) { /* nothing saved */ }
   const changed = () => Object.keys(THRESHOLDS).some(k => THRESHOLDS[k] !== DEFAULT_THRESHOLDS[k]);
@@ -100,7 +104,8 @@ function buildRules() {
     if (!e.target.dataset.k) return;
     THRESHOLDS[e.target.dataset.k] = Number(e.target.value) || 0;
     try { localStorage.setItem(RULES_KEY, JSON.stringify(THRESHOLDS)); } catch (_) { /* private window */ }
-    status(); evaluate();
+    status();
+    if (state.mode === "live") setMode("manual"); else evaluate();   // lab thresholds only make sense in a simulation
   });
   $("rulesReset").addEventListener("click", () => {
     Object.assign(THRESHOLDS, DEFAULT_THRESHOLDS);
@@ -160,19 +165,19 @@ async function loadForecast() {
   // daily index: 0 = 2 days ago, 1 = yesterday, 2 = today, 3 = tomorrow, 4 = day after.
   // We look at today and the next 2 days. The 3-day snow total is checked for every 3-day window
   // that ends in those days, so a storm forecast for tomorrow also counts in the 3-day total.
+  // Missing values stay null (unknown) — they are never turned into 0 mm or −99 °C.
+  // Each day is evaluated on its own in js/rules.js (assessForecast), with the snow of the 2 days before it.
+  const num = v => (typeof v === "number" && Number.isFinite(v) ? round1(v) : null);
+  const dayOf = j => new Date(Date.now() + (j - 2) * 86400e3).toISOString().slice(0, 10);
   used.forEach((sec, i) => {
-    const d = data[i].daily;
-    const snow = d.snowfall_sum.map(v => v || 0), rain = d.rain_sum.map(v => v || 0);
-    const tmax = d.temperature_2m_max.map(v => (v == null ? -99 : v));
-    const days = [2, 3, 4].filter(j => j < snow.length);
-    state.weather[sec.id] = {
-      newSnow: round1(Math.max(...days.map(j => snow[j]))),
-      snow3d: round1(Math.max(...days.map(j => snow[j] + snow[j - 1] + snow[j - 2]))),
-      rain: round1(Math.max(...days.map(j => rain[j]))),
-      tmax: round1(Math.max(...days.map(j => tmax[j]))),
-    };
+    const d = data[i] && data[i].daily;
+    if (!d) { delete state.days[sec.id]; return; }
+    const n = Math.max(d.snowfall_sum?.length || 0, d.rain_sum?.length || 0, d.temperature_2m_max?.length || 0);
+    state.days[sec.id] = Array.from({ length: n }, (_, j) => ({
+      date: d.time?.[j] || dayOf(j), snow: num(d.snowfall_sum?.[j]), rain: num(d.rain_sum?.[j]), tmax: num(d.temperature_2m_max?.[j]) }));
   });
   state.updated = new Date();
+  state.forecastError = null;
 }
 
 const PRESETS = {
@@ -199,42 +204,61 @@ async function setMode(mode) {
   $("modeLive").setAttribute("aria-pressed", mode === "live");
   $("modeManual").setAttribute("aria-pressed", mode === "manual");
   $("presets").hidden = mode !== "manual";
+  $("simBanner").hidden = mode !== "manual";
   if (mode === "manual") {
-    $("status").textContent = t("Test scenario: type any values or pick a preset. These are not real weather.");
+    $("status").textContent = t("Simulation: type any values or pick a preset. This is NOT real weather and NOT a forecast. Research-lab thresholds (Rules tab) apply here only.");
     if (!Object.keys(state.weather).length) applyPreset("storm"); else evaluate();
     return;
   }
   $("status").textContent = t("Loading forecast from Open-Meteo…");
+  const hhmm = d => d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
   try {
     await loadForecast();
-    $("status").textContent = t("Live forecast from Open-Meteo for today and the next 2 days, updated {time}. Temperature is corrected to the altitude where avalanches start; rain and snow come from the model grid and are not.",
-      { time: state.updated.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) });
-    evaluate();
+    $("status").textContent = t("Live forecast from Open-Meteo, checked day by day for today and the next 2 days (fetched {time}). Temperature is corrected to the altitude where avalanches start; rain and snow come from the model grid and are not. Experimental thresholds — not an official warning.",
+      { time: hhmm(state.updated) });
   } catch (err) {
     console.error(err);
-    await setMode("manual");
-    $("status").textContent = t("Could not load the forecast (no internet, or the service is busy). Showing a test scenario instead. Press “Live forecast” to try again.");
+    // Never fall back to a simulation that looks live. Keep a recent forecast if we have one; otherwise everything is Unknown.
+    state.forecastError = err.message || String(err);
+    const fresh = state.updated && Date.now() - state.updated < STALE_HOURS * 3600e3;
+    $("status").textContent = fresh
+      ? t("Could not refresh the forecast. Still showing the forecast fetched at {time}; it becomes Unknown after {h} hours.", { time: hhmm(state.updated), h: STALE_HOURS })
+      : t("Live forecast unavailable (no internet, or the weather service is busy). All weather statuses are Unknown (grey) — this does NOT mean safe. Press “Live forecast” to try again.");
   }
+  evaluate();
 }
 
 // ---------- decide levels and redraw ----------
 function evaluate() {
   const month = new Date().getMonth() + 1;
+  const live = state.mode === "live";
+  const stale = live && (!state.updated || Date.now() - state.updated > STALE_HOURS * 3600e3);
   for (const sec of SECTIONS) {
-    const w = state.weather[sec.id];
-    state.results[sec.id] = w ? assessWeather({ ...w, month }, hazardsIn(sec.id)) : null;
+    const hz = hazardsIn(sec.id);
+    if (live) state.results[sec.id] = !stale && state.days[sec.id] ? assessForecast(state.days[sec.id], hz) : unknownResult(hz);
+    else {
+      const w = state.weather[sec.id];
+      state.results[sec.id] = w ? assessWeather({ ...w, month }, hz, THRESHOLDS) : unknownResult(hz);
+    }
   }
-  colorSites(markers, s => state.results[s.section]?.level);
+  colorSites(markers, siteLevel);
   drawSectionLabels();
   renderSections();
   renderAlerts();
   renderChips();
 }
 
+const unknownResult = hz => assessWeather({ newSnow: null, snow3d: null, rain: null, tmax: null, month: new Date().getMonth() + 1 }, hz);
+/** A site is coloured by ITS OWN hazard's level, not the valley's highest level. No forecast = unknown (grey). */
+function siteLevel(s) {
+  const r = state.results[s.section];
+  return r && r.byHazard[s.hazard] ? r.byHazard[s.hazard].level : -1;
+}
+
 function drawSectionLabels() {
   sectionLabels.clearLayers();
   for (const sec of usedSections()) {
-    const l = state.results[sec.id]?.level ?? 0;
+    const l = state.results[sec.id]?.level ?? -1;
     L.marker([sec.lat, sec.lon], { interactive: false,
       icon: L.divIcon({ className: "sec-label", html: `<span data-l="${l}">${esc(nameIn(LANG, sec))}</span>`, iconSize: null }) }).addTo(sectionLabels);
   }
@@ -245,21 +269,34 @@ function renderSections() {
   box.innerHTML = "";
   const manual = state.mode === "manual";
   const fields = [["newSnow", t("New snow, 1 day"), t("cm")], ["snow3d", t("Snow, 3 days"), t("cm")], ["rain", t("Rain, 1 day"), t("mm")], ["tmax", t("Max temp"), "°C"]];
-  const list = usedSections().sort((a, b) => (state.results[b.id]?.level ?? 0) - (state.results[a.id]?.level ?? 0));
+  const list = usedSections().sort((a, b) => (state.results[b.id]?.level ?? -1) - (state.results[a.id]?.level ?? -1));
+  const v = (x, unit) => (x == null ? `<span class="na">${t("no data")}</span>` : `${x} ${unit}`);
   for (const sec of list) {
     const r = state.results[sec.id], w = state.weather[sec.id] || {};
-    const l = r ? r.level : 0;
+    const l = r ? r.level : -1;
     const div = document.createElement("div");
     div.className = "sec"; div.dataset.l = l;
+    // one row per forecast day (live) or the 4 scenario inputs (simulation)
+    let body;
+    if (manual) body = `<div class="vals">${fields.map(([k, label, unit]) =>
+      `<label>${label} (${unit})<input type="number" step="1" id="in-${sec.id}-${k}" data-sec="${sec.id}" data-k="${k}" value="${w[k] ?? 0}"></label>`).join("")}</div>`;
+    else {
+      const days = (state.days[sec.id] || []).slice(2);
+      body = days.length ? `<table class="daytab"><thead><tr><th></th><th>${t("New snow, 1 day")}</th><th>${t("Snow, 3 days")}</th><th>${t("Rain, 1 day")}</th><th>${t("Max temp")}</th></tr></thead><tbody>${
+        days.map((d, i) => { const all = state.days[sec.id], j = i + 2, s3 = [all[j], all[j - 1], all[j - 2]].map(x => x && x.snow);
+          const snow3 = s3.every(x => x != null) ? round1(s3[0] + s3[1] + s3[2]) : null;
+          return `<tr><th>${esc(dayLabel(d.date))}</th><td>${v(d.snow, t("cm"))}</td><td>${v(snow3, t("cm"))}</td><td>${v(d.rain, t("mm"))}</td><td>${v(d.tmax, "°C")}</td></tr>`; }).join("")}</tbody></table>`
+        : `<p class="why na">${t("No forecast data for this valley.")}</p>`;
+    }
+    const hz = r ? Object.entries(r.byHazard) : [];
     div.innerHTML = `
       <div class="sec-row">
         <div><button type="button" class="sec-name">${esc(nameIn(LANG, sec))}</button><div class="sec-sub">${countText(sec.id)} · ${t("forecast at {n} m", { n: sec.forecastAlt_m })}</div></div>
-        <span class="pill" data-l="${l}">${LEVEL_NAMES[l]}</span>
+        <span class="pill" data-l="${l}">${levelName(l)}</span>
       </div>
-      <div class="vals">${fields.map(([k, label, unit]) => manual
-        ? `<label>${label} (${unit})<input type="number" step="1" id="in-${sec.id}-${k}" data-sec="${sec.id}" data-k="${k}" value="${w[k] ?? 0}"></label>`
-        : `<div><span>${label}</span><b>${w[k] ?? "–"} ${unit}</b></div>`).join("")}</div>
-      <p class="why">${r && r.reasons.length ? `<b>${t("Why:")}</b> ` + r.reasons.map(esc).join("; ") + "." : t("No rule triggered.")}</p>`;
+      ${body}
+      <div class="hz-status">${hz.map(([h, x]) => `<span data-l="${x.level}"><i></i>${esc(HAZARD_NAMES[h] || h)}: ${levelName(x.level)}${x.level > 0 && x.day && !manual ? " · " + esc(dayLabel(x.day)) : ""}</span>`).join("")}</div>
+      <p class="why">${r && r.reasons.length ? `<b>${t("Why:")}</b> ` + r.reasons.map(esc).join("; ") + "." : l === -1 ? t("Not enough data to check the rules.") : t("No rule triggered.")}</p>`;
     div.querySelector(".sec-name").addEventListener("click", () => {
       const pts = sitesIn(sec.id).filter(s => s.hasLocation).map(s => [s.lat, s.lon]);
       if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.3));
@@ -270,17 +307,20 @@ function renderSections() {
 
 function renderAlerts() {
   const box = $("alerts");
+  const live = state.mode === "live";
   const list = SECTIONS.filter(s => state.results[s.id]?.level > 0)
     .sort((a, b) => state.results[b.id].level - state.results[a.id].level);
+  const unknown = usedSections().filter(s => (state.results[s.id]?.level ?? -1) === -1).length;
   renderAlertCount();
-  if (!list.length) { box.innerHTML = `<p class="empty">${t("No weather alerts. All sections are normal.")}</p>`; return; }
-  box.innerHTML = list.map(sec => {
+  const note = live && unknown ? `<p class="empty na-note">${t("{n} valleys have no usable forecast: their status is Unknown, not safe.", { n: unknown })}</p>` : "";
+  if (!list.length) { box.innerHTML = note + `<p class="empty">${t("No experimental thresholds exceeded. This does not mean it is safe: always follow official warnings.")}</p>`; return; }
+  box.innerHTML = note + list.map(sec => {
     const r = state.results[sec.id];
     const msg = alertMessage(sec, r, countsIn(sec.id));
-    return `<div class="msg" data-l="${r.level}"><div class="from"><span>${t("Pamir Hazard Watch")}</span><span>${t(state.mode === "live" ? "live" : "test")}</span></div><div class="t">${esc(msg.title)}</div><div>${esc(msg.body)}</div><button type="button" class="linkbtn" data-zoom="${sec.id}">⌖ ${t("Show on map")}</button></div>`;
+    return `<div class="msg" data-l="${r.level}"><div class="from"><span>${t("Pamir Hazard Watch")} · ${t("experimental")}</span><span class="${live ? "" : "sim-tag"}">${t(live ? "live" : "SIMULATION")}</span></div><div class="t">${esc(msg.title)}</div><div>${esc(msg.body)}</div><button type="button" class="linkbtn" data-zoom="${sec.id}">⌖ ${t("Show on map")}</button></div>`;
   }).join("");
-  if (state.mode === "live" && "Notification" in window && Notification.permission === "granted") {
-    // A valley that drops below Warning can alert again the next time it reaches Warning.
+  if (live && "Notification" in window && Notification.permission === "granted") {
+    // A valley that drops below High can notify again the next time it reaches High.
     for (const sec of SECTIONS) if ((state.results[sec.id]?.level ?? 0) < 2) state.notified.delete(sec.id);
     for (const sec of list) {
       const r = state.results[sec.id];
@@ -292,7 +332,7 @@ function renderAlerts() {
   }
 }
 
-// Weather alerts + earthquake alerts (js/quake.js)
+// Weather outlooks + earthquake alerts (js/quake.js)
 function renderAlertCount() {
   const n = SECTIONS.filter(s => state.results[s.id]?.level > 0).length + (typeof quake !== "undefined" ? quake.alerts.length : 0);
   $("alertCount").textContent = n || "";
@@ -300,12 +340,13 @@ function renderAlertCount() {
 
 function renderChips() {
   const onMap = SITES.filter(s => s.hasLocation).length;
-  const warn = SECTIONS.filter(s => state.results[s.id]?.level === 2).length;
-  const watch = SECTIONS.filter(s => state.results[s.id]?.level === 1).length;
+  const used = usedSections();
+  const nOf = l => used.filter(s => (state.results[s.id]?.level ?? -1) === l).length;
   $("chips").innerHTML = `
     <span class="chip"><b>${onMap}</b> ${t("places on the map")}</span>
-    <span class="chip lvl2"><b>${warn}</b> ${LANG === "en" ? "warning" : t("sections: warning")}</span>
-    <span class="chip lvl1"><b>${watch}</b> ${LANG === "en" ? "watch" : t("sections: watch")}</span>`;
+    <span class="chip lvl2"><b>${nOf(2)}</b> ${t("valleys: high")}</span>
+    <span class="chip lvl1"><b>${nOf(1)}</b> ${t("valleys: elevated")}</span>
+    ${nOf(-1) ? `<span class="chip lvlu"><b>${nOf(-1)}</b> ${t("valleys: unknown")}</span>` : ""}`;
 }
 
 function setupNotifications() {

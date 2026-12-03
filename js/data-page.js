@@ -226,3 +226,25 @@ function renderSources() {
   $("sources").innerHTML = html || `<p class="empty">${t("Nothing found. Try another word.")}</p>`;
 }
 
+// ---------- dataset metadata and quality ----------
+DATA_READY.then(() => {
+  const rows = [];
+  for (const ds of DATASETS) {
+    const m = metaFor(ds) || {};
+    const sites = SITES.filter(s => s.dataset === ds), mapped = sites.filter(s => s.hasLocation).length;
+    const dups = sites.filter(s => s.duplicates && s.duplicates.length).length;
+    rows.push({ title: ds.title, m, n: `${mapped} / ${sites.length}`, notes: [m.notes, mapped < sites.length ? t("{n} rows have no position", { n: sites.length - mapped }) : "", dups ? t("{n} likely duplicates in another inventory (< 150 m)", { n: dups }) : ""].filter(Boolean).join(" · ") });
+  }
+  for (const g of GEOLAYERS) rows.push({ title: t(g.title), m: metaFor(g) || {}, n: String(g.geojson.features.length), notes: "" });
+  const nd = v => (!v || /not documented/.test(v) ? `<span class="na">${t("not documented")}</span>` : esc(t(v)));
+  $("metaRows").innerHTML = rows.map(r => `<tr><td><b>${esc(r.title)}</b></td><td class="details">${esc(r.m.provider || "")}${r.m.year && !/not documented|see source/.test(r.m.year) ? " · " + esc(r.m.year) : ""}</td>
+    <td class="details">${nd(r.m.method)}</td><td class="mono">${r.m.uncertainty_m ? `± ${r.m.uncertainty_m[0]}–${r.m.uncertainty_m[1]} m` : `<span class="na">${t("not documented")}</span>`}</td>
+    <td>${nd(r.m.verified)}</td><td class="details">${nd(r.m.licence)}</td><td class="num">${esc(r.n)}</td><td class="details">${esc(r.notes)}</td></tr>`).join("");
+  const dupSites = SITES.filter(s => s.duplicates && s.duplicates.length).length;
+  const noPos = SITES.filter(s => !s.hasLocation).length;
+  const noLic = DATASETS.filter(d => /not documented/.test((metaFor(d) || {}).licence || "")).length;
+  $("qualityChips").innerHTML = `<span class="chip"><b>${dupSites}</b> ${t("sites with a likely duplicate")}</span>
+    <span class="chip"><b>${noPos}</b> ${t("rows without a position")}</span>
+    <span class="chip"><b>${noLic}</b> ${t("datasets without a documented licence")}</span>`;
+});
+

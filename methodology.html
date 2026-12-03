@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="theme-color" content="#f3eee3">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Methodology · Pamir Hazard Watch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/i18n.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 26 L11 11 L16 18 L21 8 L30 26 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 26 C12 23, 18 24, 24 21" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/></svg><span class="brand-text"><b>Pamir Hazard Watch</b><span>GBAO · Tajikistan · 37–39°N</span></span></a>
+  <nav class="nav" aria-label="Pages">
+    <a href="index.html">Map</a>
+    <a href="data.html">Data</a>
+    <a href="events.html">Past disasters</a>
+    <a href="simulate.html">Simulation</a>
+    <a href="methodology.html">Methodology</a>
+  </nav>
+</header>
+
+<main class="page method">
+  <div class="page-head">
+    <div class="eyebrow">Methods · limitations · validation status</div>
+    <h1>Methodology</h1>
+    <p class="lede">Pamir Hazard Watch is an open geospatial platform for natural-hazard inventories, environmental monitoring and <b>experimental</b> hazard assessment in the Pamir Mountains. It is a research and teaching prototype. Its weather triggers have <b>not</b> been validated against local events, and nothing on it is an official warning. This page explains exactly what the app does, so its results can be checked and improved.</p>
+    <div class="status-box"><b>Validation status: not validated.</b> Thresholds are drafts from literature and experience. Before the public relies on them they must be calibrated on past events, tested on independent periods, and reviewed with avalanche and geology specialists, Hydromet and the Committee of Emergency Situations (KChS).</div>
+  </div>
+
+  <section class="block" id="levels">
+    <h2>1. What the status levels mean</h2>
+    <div class="panel"><div class="tablebox"><table>
+      <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill" data-l="0">No threshold exceeded</span></td><td>The available inputs do not trigger any experimental rule. <b>This does not mean safe.</b></td></tr>
+        <tr><td><span class="pill" data-l="1">Elevated</span></td><td>One or more rules for possible hazard conditions are met.</td></tr>
+        <tr><td><span class="pill" data-l="2">High trigger conditions</span></td><td>A higher experimental threshold is exceeded.</td></tr>
+        <tr><td><span class="pill" data-l="-1">Unknown (no data)</span></td><td>Inputs are missing, incomplete or older than 6 hours. Never shown as green.</td></tr>
+        <tr><td><span class="sim-tag">SIMULATION</span></td><td>A hypothetical scenario typed by the user or taken from storm statistics. Never mixed with live data; the map shows a striped banner.</td></tr>
+      </tbody></table></div></div>
+  </section>
+
+  <section class="block" id="forecast">
+    <h2>2. How the live forecast is checked</h2>
+    <ol class="steps">
+      <li><b>Data.</b> For each of the 13 valley sections (<code>data/sections.js</code>) the app requests daily snowfall, rain and maximum temperature from Open-Meteo for the 2 previous days, today and the next 2 days, at the section's forecast altitude (typical avalanche release height). Only the temperature is corrected for altitude; precipitation comes from the model grid (about 10–25 km) and is usually too low on high slopes.</li>
+      <li><b>Day by day.</b> Each forecast day is evaluated on its own: that day's snow, rain and temperature, plus the snow of the two days before it (antecedent snow). Values from different days are never combined into one scenario that does not occur.</li>
+      <li><b>Per hazard.</b> Avalanche, rockfall and mudflow each get their own level. A site is coloured by its own hazard only: rain that favours mudflows does not turn avalanche sites red. The valley label shows the highest of its hazards.</li>
+      <li><b>Period.</b> For each hazard every triggering day is kept, so an outlook states the expected period (e.g. "from Thu 4 Dec to Sat 6 Dec").</li>
+      <li><b>Missing data.</b> Missing values stay missing. If a hazard's inputs are missing and no rule fired, its level is Unknown. If the forecast cannot be loaded, the map shows Unknown everywhere; it never switches to a simulation by itself. A forecast older than 6 hours is treated as Unknown.</li>
+      <li><b>Earthquakes</b> cannot be forecast. When the USGS catalogue reports an M 4.5+ earthquake within 60 km of mapped rockfall or avalanche sites in the last 72 hours, an earthquake alert is shown (M 5.5+ = high).</li>
+    </ol>
+    <h3>The experimental rules (values used for live monitoring)</h3>
+    <div class="panel"><div class="tablebox"><table><thead><tr><th>Rule</th><th>Value</th><th>Hazard</th></tr></thead><tbody id="ruleRows"></tbody></table></div></div>
+    <p class="hint">Generated from <code>js/rules.js</code> (DEFAULT_THRESHOLDS), so it always matches the code. The Lab tab can change a copy of these values for simulations only.</p>
+  </section>
+
+  <section class="block" id="inventory">
+    <h2>3. Local hazard inventory (the "Report" tab)</h2>
+    <p>The report lists what the app's datasets contain near a point: mapped avalanche, rockfall and mudflow sites, past disasters, earthquakes (USGS), population (Kontur 400 m hexagons) and the nearest village, school and health facility (OpenStreetMap). Proximity classes are <i>None mapped nearby</i>, <i>Mapped within the circle</i> and <i>Mapped within 1 km</i>.</p>
+    <p><b>Distance is not risk.</b> Two houses equally close to a release area can have very different exposure: terrain barriers, flow direction, runout distance, catchments and protective works are not considered. Where no inventory of a hazard exists for the valley, the report says <i>Not surveyed</i>: no data is not the same as no hazard.</p>
+    <div class="panel"><div class="tablebox"><table><thead><tr><th>Concept</th><th>Meaning</th><th>In this app</th></tr></thead><tbody>
+      <tr><td>Hazard</td><td>Potentially damaging physical process</td><td>Historical inventories, experimental weather triggers, earthquake catalogue</td></tr>
+      <tr><td>Exposure</td><td>People, buildings and infrastructure in affected areas</td><td>Preliminary: population hexagons, villages, schools, clinics, roads, households in inventories</td></tr>
+      <tr><td>Vulnerability</td><td>Susceptibility to damage</td><td>Region-level only (INFORM index)</td></tr>
+      <tr><td>Risk</td><td>f(hazard, exposure, vulnerability)</td><td><b>Not assessed</b></td></tr>
+    </tbody></table></div></div>
+  </section>
+
+  <section class="block" id="simulation">
+    <h2>4. Storm simulation</h2>
+    <p>For each valley the app takes daily rain and snowfall for 1991–2020 (ERA5 reanalysis via Open-Meteo) at the forecast altitude. Years with less than 90% of days available are left out; missing days are never counted as zero. The annual maxima of 1-day rain, 1-day snow and 3-day snow are fitted with a <b>Gumbel</b> and a <b>generalized extreme value (GEV)</b> distribution using L-moments (Hosking 1990). Return levels are shown with a <b>90% range from 1000 bootstrap resamples</b>; when Gumbel and GEV differ strongly, the estimate is very uncertain.</p>
+    <p>Limitations: 30 years is a short sample for 50- and 100-year events; ERA5 (25–30 km) smooths mountain storms, so local extremes are larger; temperature is chosen by the user, so combinations of rain and heat are hypothetical; the climate is assumed not to change (stationarity).</p>
+    <p><b>Storm probability is not disaster probability.</b> A 1-in-100-year rainfall has a 1% chance in any year under a stationary climate. It is not a 1% chance of a mudflow, which also depends on the ground, snowpack and slopes. For independent years, the chance of at least one such storm in n years is 1 − (1 − 1/T)<sup>n</sup>: for T = 100 and n = 36 that is about 30.4%.</p>
+  </section>
+
+  <section class="block" id="data">
+    <h2>5. Data quality</h2>
+    <ul class="steps">
+      <li>Every dataset has metadata (source, year, how positions were made, positional uncertainty, field verification, licence) on the <a href="data.html#quality">Data page</a>. Unknown fields are marked "not documented" and are never guessed.</li>
+      <li>Popups show positional uncertainty, and coordinates are rounded to match it (e.g. the AKAH rockfall positions were digitised from a map: ± 100–200 m, shown to 3 decimals).</li>
+      <li>The same hazard mapped in two inventories less than 150 m apart is flagged as a likely duplicate; households at such places are counted once in the report.</li>
+      <li>Original files (Excel, KML, shapefile, scanned maps) are kept in <code>source/</code>; the converters in <code>tools/</code> rebuild the app data from them.</li>
+    </ul>
+  </section>
+
+  <section class="block" id="validation">
+    <h2>6. Validation plan</h2>
+    <p>The thresholds will be tested against past events in a historical event–weather database: for each documented avalanche, rockfall or mudflow date, the weather before it; for every other day, whether the rules would have fired. The scores reported will be:</p>
+    <div class="panel"><div class="tablebox"><table><thead><tr><th>Score</th><th>Formula</th><th>Meaning</th></tr></thead><tbody>
+      <tr><td>Probability of detection (POD, recall)</td><td>hits / (hits + misses)</td><td>Share of real events that were flagged</td></tr>
+      <tr><td>False alarm ratio (FAR)</td><td>false alarms / (hits + false alarms)</td><td>Share of flags with no event</td></tr>
+      <tr><td>Precision</td><td>hits / (hits + false alarms)</td><td>= 1 − FAR</td></tr>
+      <tr><td>Critical success index (CSI)</td><td>hits / (hits + misses + false alarms)</td><td>Overall skill, ignoring correct "no" days</td></tr>
+    </tbody></table></div></div>
+    <p>Calibration and testing will use separate periods (e.g. calibrate on 2000–2014, test on 2015–2024), and uncertainty will be reported. Event dates exist in the 2017 avalanche inventories, the past-disaster pages and the GLIDE list; many more are needed, ideally from road services and KChS records.</p>
+  </section>
+
+  <section class="block" id="reliability">
+    <h2>7. Reliability and testing</h2>
+    <ul class="steps">
+      <li>Automated tests (<code>npm test</code>, run on every change by GitHub Actions) check missing-data handling, day-by-day evaluation, per-hazard levels, the wording of outlooks and the Telegram sender during a forecast outage.</li>
+      <li>If a data file fails to load, a red bar says so at the top of the page.</li>
+      <li>Telegram outlooks are sent by a GitHub Actions job. GitHub may delay or skip scheduled runs; an outside timer (e.g. cron-job.org) is recommended. When the forecast cannot be checked the job fails visibly, sends nothing, and never sends "thresholds no longer exceeded".</li>
+      <li>The Leaflet map library is loaded with integrity hashes, so a modified copy is refused.</li>
+    </ul>
+  </section>
+
+  <section class="block" id="roadmap">
+    <h2>8. Roadmap (from the V6 critical review)</h2>
+    <div class="panel"><div class="tablebox"><table><thead><tr><th>Phase</th><th>Done in V7</th><th>Still to do</th></tr></thead><tbody>
+      <tr><td>1 · Scientific correctness</td><td>Unknown instead of zero/−99; live and simulation separated; day-by-day evaluation; per-hazard levels; inventory wording instead of risk; experimental labels</td><td>—</td></tr>
+      <tr><td>2 · Data quality</td><td>Metadata, positional uncertainty, duplicate flags, surveyed/unsurveyed wording</td><td>Reconcile duplicates with the data owners; georeference the remaining 19 villages; document licences</td></tr>
+      <tr><td>3 · Scientific analysis</td><td>GEV + bootstrap ranges in the simulation</td><td>Historical event–weather database; calibration and independent validation; terrain (slope, aspect, catchments)</td></tr>
+      <tr><td>4 · Website</td><td>Methodology page; research lab separated from live view</td><td>Public dashboard redesign; native-speaker review of Tajik and Russian</td></tr>
+      <tr><td>5 · Reliability</td><td>Automated tests, load errors shown, stale-forecast handling, integrity hashes</td><td>Outside timer for Telegram; faster data loading</td></tr>
+      <tr><td>6 · Institutions</td><td>—</td><td>Specialists, Hydromet, KChS, field verification, user testing, operational review</td></tr>
+    </tbody></table></div></div>
+  </section>
+
+  <section class="block" id="cite">
+    <h2>9. Research questions</h2>
+    <p>Suggested study: <i>Development and validation of a GIS-based multi-hazard monitoring platform for the Western Pamir Mountains, Tajikistan.</i></p>
+    <ul class="steps">
+      <li>How accurately can meteorological thresholds identify historical avalanche and mudflow events?</li>
+      <li>How much does terrain information (slope, aspect, catchments) improve preliminary assessments?</li>
+      <li>Which settlements and transport corridors overlap documented hazard zones?</li>
+      <li>How can open geospatial data support disaster risk reduction in data-scarce mountain regions?</li>
+    </ul>
+  </section>
+
+  <p class="foot">This page is in English for scientific review. Code: <code>js/rules.js</code> (rules), <code>js/home.js</code> (live check), <code>js/report.js</code> (inventory), <code>js/simulate.js</code> (statistics), <code>tools/telegram_alerts.mjs</code> (Telegram), <code>tests/</code> (tests).</p>
+</main>
+
+<script src="js/registry.js"></script>
+<script src="js/data-files.js"></script>
+<script src="js/loader.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/metadata.js"></script>
+<script src="js/common.js"></script>
+<script>
+// Rule table generated from the live thresholds in js/rules.js
+DATA_READY.then(() => {
+  initSites();
+  const HZ = { newSnowWatch_cm: "avalanche", newSnowWarning_cm: "avalanche", snow3dWatch_cm: "avalanche", snow3dWarning_cm: "avalanche", warmAfterSnow_cm: "avalanche", warmDay_C: "avalanche, rockfall",
+    rainOnSnow_mm: "avalanche", rainWatch_mm: "rockfall, mudflow", rainWarning_mm: "rockfall, mudflow", meltSnow_cm: "rockfall", hotDay_C: "mudflow (June–August)", hotRain_mm: "mudflow (June–August)" };
+  $("ruleRows").innerHTML = Object.entries(DEFAULT_THRESHOLDS).map(([k, v]) => `<tr><td>${esc(t(RULE_LABELS[k] || k))}</td><td class="num">${v}</td><td>${esc(HZ[k] || "")}</td></tr>`).join("");
+});
+</script>
+</body>
+</html>
