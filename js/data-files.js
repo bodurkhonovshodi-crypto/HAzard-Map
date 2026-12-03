@@ -29,6 +29,16 @@ const DATA_FILES = [
   "data/layer_rivers.js",                // Natural Earth
   "data/layer_lakes.js",                 // Natural Earth
   "data/layer_glaciated_areas.js",       // Natural Earth
+  "data/layer_villages.js",              // HOT OpenStreetMap (HDX)
+  "data/layer_schools.js",               // HOT OpenStreetMap (HDX)
+  "data/layer_health.js",                // HOT OpenStreetMap (HDX)
+  "data/layer_roads.js",                 // HOT OpenStreetMap (HDX)
+
+  // People per 400 m hexagon in GBAO (Kontur, HDX): population layer and "people within X km" in the place report
+  "data/population_gbao.js",
+
+  // Every recorded disaster in Tajikistan since 1998 (GLIDE, HDX), for the Past disasters page
+  "data/disasters_glide_tjk.js",
 
   // Past disasters for the "Past disasters" page
   "data/events.js",

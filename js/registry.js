@@ -3,6 +3,11 @@ const DATASETS = [];   // hazard sites:    registerDataset({ id, title, hazard, 
 const OVERLAYS = [];   // map images:      registerOverlay({ id, title, image, bounds: [[south, west], [north, east]], ... })
 const GEOLAYERS = [];  // GeoJSON layers:  registerGeoLayer({ id, title, geojson, color, show, source })
 const EVENTS = [];     // past disasters:  registerEvents([{ id, title, date, type, lat, lon, ... }])
+const POPULATION = []; // people per cell: registerPopulation({ id, title, source, cellKm, cells: [[lat, lon, people], ...] })
+const DISASTER_RECORDS = []; // disaster lists: registerDisasterRecords({ source, events: [{ glide, date, type, place, killed, affected, note }] })
+
+function registerPopulation(p) { if (p && Array.isArray(p.cells)) POPULATION.push(p); else console.error("registerPopulation: needs 'cells'", p); }
+function registerDisasterRecords(r) { if (r && Array.isArray(r.events)) DISASTER_RECORDS.push(r); else console.error("registerDisasterRecords: needs 'events'", r); }
 
 function registerDataset(dataset) {
   if (!dataset || !Array.isArray(dataset.sites)) {

@@ -40,6 +40,25 @@
 
   <section class="timeline" id="timeline" aria-label="Disasters, oldest first"></section>
 
+  <section class="block" id="record">
+    <h2 data-i18n>Every recorded disaster in Tajikistan since 1998</h2>
+    <p data-i18n>The international GLIDE disaster numbers for Tajikistan: floods, earthquakes, mudflows, avalanches and more, with deaths and people affected. Use it to see how often each hazard hits the country.</p>
+    <div class="panel">
+      <div class="panel-head">
+        <div class="tools">
+          <input id="gSearch" type="search" placeholder="Search place or description …" data-i18n-placeholder aria-label="Search">
+          <select id="gType" aria-label="Type"></select>
+        </div>
+        <span class="hint" id="gCount"></span>
+      </div>
+      <div class="tablebox"><table class="glide">
+        <thead><tr><th data-i18n>Date</th><th data-i18n>Type</th><th data-i18n>Place</th><th data-i18n>Killed</th><th data-i18n>Affected</th><th data-i18n>What happened</th></tr></thead>
+        <tbody id="gRows"></tbody>
+      </table></div>
+    </div>
+    <p class="hint" id="gSource"></p>
+  </section>
+
   <p class="foot">Numbers are copied from the sources under each story. Photos come from your AKAH and HVRA reports. To add a disaster, copy one block in <code>data/events.js</code> and change it.</p>
 </main>
 
@@ -52,5 +71,6 @@
 <script src="js/rules.js"></script>
 <script src="js/common.js"></script>
 <script src="js/events.js"></script>
+<script src="js/disaster-record.js"></script>
 </body>
 </html>

@@ -149,6 +149,9 @@ function setupLayerToggles() {
     </div>`).join("") +
     (GEOLAYERS.length ? `<div class="ds-group"><div class="ds-title">${t("Other layers")}</div>${GEOLAYERS.map(g =>
       `<label class="lg-check"><input type="checkbox" data-geo="${esc(g.title)}" ${g.show !== false ? "checked" : ""}><span>${esc(t(g.title))}</span></label>`).join("")}</div>` : "") +
+    (POPULATION.length ? `<div class="ds-group"><div class="ds-title">${t("People")}</div>
+      <label class="lg-check"><input type="checkbox" data-pop><span>${t("Population (Kontur, 400 m hexagons)")}</span></label>
+      <div class="pop-legend">${POP_CLASSES.map(([lo, c]) => `<span><i style="background:${c}"></i>${lo}+</span>`).join("")} <small>${t("people per hexagon")}</small></div></div>` : "") +
     `<div class="ds-group"><div class="ds-title">${t("Monitoring")}</div>
       <label class="lg-check"><input type="checkbox" data-quakes checked><span>${t("Earthquakes (USGS, live)")}</span></label>
       <label class="lg-check"><input type="checkbox" data-labels checked><span>${t("Valley alert labels")}</span></label></div>`;
@@ -159,5 +162,19 @@ function setupLayerToggles() {
     else if (el.dataset.geo) set(geoLayersAll[el.dataset.geo]);
     else if ("quakes" in el.dataset) { set(quake.layer); const lg = document.querySelector('#mapLegend [data-h="quakes"]'); if (lg) lg.checked = on; }
     else if ("labels" in el.dataset) set(sectionLabels);
+    else if ("pop" in el.dataset) set(populationLayer());
   });
 }
+
+// ---------- population: one soft circle per 400 m hexagon (Kontur), drawn on a canvas so 10 000 cells stay fast ----------
+const POP_CLASSES = [[1, "#f3e4b0"], [20, "#e9b86a"], [100, "#d98a3d"], [400, "#b8432c"], [1500, "#6e1f1a"]];
+let popLayer = null;
+function populationLayer() {
+  if (popLayer || !POPULATION.length) return popLayer;
+  const P = POPULATION[0], renderer = L.canvas({ padding: 0.3 });
+  const color = n => POP_CLASSES.reduce((c, [lo, col]) => (n >= lo ? col : c), POP_CLASSES[0][1]);
+  popLayer = L.layerGroup(P.cells.filter(c => c[2] > 0).map(([la, lo, n]) =>
+    L.circle([la, lo], { renderer, radius: P.cellKm * 1150, stroke: false, fillColor: color(n), fillOpacity: 0.6, interactive: false })));
+  return popLayer;
+}
+

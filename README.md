@@ -290,6 +290,13 @@ The thresholds are drafts. Check them against past avalanche dates and talk to s
 | Active faults | GEM Global Active Faults (Styron & Pagani 2020, CC BY-SA 4.0) | 109 faults |
 | Rivers, lakes, glaciated areas | Natural Earth 10 m (public domain) | overview layers |
 
+| Population, 400 m hexagons (GBAO: ≈ 264 000 people) | Kontur Population 2023 via HDX (CC BY 4.0) | 10 192 cells |
+| Villages and towns, schools, health facilities, main roads (GBAO) | HOT OpenStreetMap exports via HDX (ODbL), Nov 2026 | 494 / 365 / 197 / 1 644 |
+| Region risk scores and 2019 population | INFORM Subnational Risk Index 2021 and OCHA COD-PS 2019 via HDX (CC BY-IGO) | 5 regions |
+| Every recorded disaster in Tajikistan since 1998 (Past disasters page) | GLIDE events via HDX (CC BY-IGO) | 77 events |
+
+To refresh these (OpenStreetMap is updated monthly): `tools/build_open_layers.py` and `tools/build_hdx_layers.py` (the top of each file says what to download).
+
 The open-data layers are clipped to Tajikistan (66.3–75.4°E, 36.4–41.1°N) and switched on in the Map page's **Layers** tab.
 The **Data** page lists 53 more free sources for GBAO and Tajikistan (borders, population, roads, DEMs, land cover, climate,
 snow and glaciers, earthquakes, landslides and floods, risk, statistics), with search and filters.

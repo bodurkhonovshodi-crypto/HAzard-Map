@@ -234,7 +234,7 @@ function geoLayer(geojson, color = "#5b4a8a", title = "", style = {}) {
   return L.geoJSON(geojson, {
     pane: "vectors",
     style: () => ({ color, weight: 1.5, fillColor: color, fillOpacity: 0.08, ...style }),   // a layer file can set its own style
-    pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 5, color: "#fff", weight: 1, fillColor: color, fillOpacity: 0.9 }),
+    pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: style.radius || 5, color: "#fff", weight: 1, fillColor: color, fillOpacity: 0.9 }),
     onEachFeature: (f, layer) => {
       const props = Object.entries(f.properties || {}).filter(([, v]) => v !== null && v !== "" && typeof v !== "object");
       if (props.length) layer.bindPopup(`<div class="pop"><div class="pop-title">${esc(t(title))}</div><table>${props.slice(0, 25)
