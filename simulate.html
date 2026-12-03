@@ -7,7 +7,7 @@
   <title>Simulation · Pamir Hazard Watch</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/i18n.js"></script>
 </head>
@@ -20,6 +20,7 @@
     <a href="data.html">Data</a>
     <a href="events.html">Past disasters</a>
     <a href="simulate.html">Simulation</a>
+    <a href="methodology.html">Methodology</a>
   </nav>
 </header>
 
@@ -73,8 +74,8 @@
       <h3>Result</h3>
       <p class="hint">On the map, each valley is a coloured circle (mudflow and flood risk for the whole valley); hazard sites turn orange or red when the storm can set them off.</p>
       <div class="stat-row">
-        <div class="stat lvl2"><b id="nWarn">0</b><span>valleys at Warning</span></div>
-        <div class="stat lvl1"><b id="nWatch">0</b><span>valleys at Watch</span></div>
+        <div class="stat lvl2"><b id="nWarn">0</b><span>valleys: high trigger conditions</span></div>
+        <div class="stat lvl1"><b id="nWatch">0</b><span>valleys: elevated</span></div>
         <div class="stat"><b id="nSites">0</b><span>hazard sites active</span></div>
       </div>
       <p class="hint" id="exposure"></p>
@@ -92,11 +93,12 @@
   </aside>
 </main>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="js/registry.js"></script>
 <script src="js/data-files.js"></script>
 <script src="js/loader.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/metadata.js"></script>
 <script src="js/common.js"></script>
 <script src="js/simulate.js"></script>
 </body>

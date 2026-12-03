@@ -4,7 +4,8 @@
 // ============================================================
 
 const COLORS = ["#4d7a4a", "#b97a1c", "#b8432c"];   // Normal, Watch, Warning (same as css/style.css)
-const LEVEL_NAMES = ["Normal", "Watch", "Warning"].map(x => t(x));   // t() = translation, js/i18n.js
+const LEVEL_NAMES = [0, 1, 2].map(l => levelName(l));   // "No threshold exceeded", "Elevated", "High trigger conditions" (js/rules.js)
+const levelColor = l => (l >= 0 && l <= 2 ? COLORS[l] : UNKNOWN_COLOR);   // -1 = Unknown (grey)
 const HAZARD_COLORS = { avalanche: "#2c5f6b", rockfall: "#7a5c3e", mudflow: "#8a5a2b", earthquake: "#4b3f72", landslide: "#a0522d", flood: "#2b7a8a" };
 const HAZARD_NAMES = Object.fromEntries(Object.entries({ avalanche: "Avalanche", rockfall: "Rockfall", mudflow: "Mudflow", earthquake: "Earthquake", landslide: "Landslide", flood: "Flood" }).map(([k, v]) => [k, t(v)]));
 
@@ -44,7 +45,21 @@ function initSites() {
       SITES.push(site);
     }
   }
+  findDuplicates();
   markActiveNav();
+}
+
+/** Overlapping inventories: the same hazard mapped in two different datasets less than 150 m apart is probably
+ *  the same place. Marked on both sites (s.duplicates) so counts like households are not added twice. */
+const DUPLICATE_KM = 0.15;
+function findDuplicates() {
+  const pts = SITES.filter(s => s.hasLocation && !s.shape);
+  for (const s of pts) s.duplicates = [];
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+    const a = pts[i], b = pts[j];
+    if (a.hazard !== b.hazard || a.dataset === b.dataset || Math.abs(a.lat - b.lat) > 0.002) continue;
+    if (distanceKm(a.lat, a.lon, b.lat, b.lon) <= DUPLICATE_KM) { a.duplicates.push(b); b.duplicates.push(a); }
+  }
 }
 
 const sectionById = id => SECTIONS.find(s => s.id === id);
@@ -139,13 +154,25 @@ function popupHtml(s, result) {
   const titlePlace = s.place && s.place !== s.name && !s.name.includes(s.place.split(" ")[0]);
   return `<div class="pop">
     <div class="pop-title">${esc(s.name)}${titlePlace ? " · " + esc(s.place) : ""}</div>
-    ${result && showsWeather(s) ? `<div class="pill" data-l="${result.level}">${LEVEL_NAMES[result.level]}</div>` : ""}
+    ${result && showsWeather(s) ? (() => { const l = result.byHazard?.[s.hazard]?.level ?? -1;
+      return `<div class="pill" data-l="${l}">${esc(HAZARD_NAMES[s.hazard] || "")}: ${levelName(l)}</div>`; })() : ""}
     <table>${rows.filter(r => r[1] !== "" && r[1] != null).map(r => `<tr><th>${esc(t(r[0]))}</th><td>${esc(r[1])}</td></tr>`).join("")}</table>
     ${subsitesHtml(s)}
     ${s.noteLost ? '<div class="warn-note">Part of the note was lost (file encoding).</div>' : ""}
     ${s.approxLocation ? `<div class="warn-note">Approximate position: ${esc(s.approxLocation)}.${s.hazard === "rockfall" ? " The hatched zone on the AKAH map layer shows the real area." : ""}</div>` : ""}
-    <div class="pop-src">${esc(s.dataset.title)} · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</div>
+    ${s.duplicates && s.duplicates.length ? `<div class="warn-note">${t("Possibly the same place as")}: ${s.duplicates.map(d => esc(d.name + " (" + datasetLabel(d.dataset) + ")")).join(", ")}</div>` : ""}
+    ${popupMeta(s)}
   </div>`;
+}
+
+/** Source line under a popup: dataset, year, method and positional uncertainty. Coordinates are shown
+ *  only as precisely as they are known (3 decimals ≈ 100 m when the uncertainty is 100 m or more). */
+function popupMeta(s) {
+  const m = typeof metaFor === "function" ? metaFor(s.dataset) : null;
+  const unc = m && m.uncertainty_m ? m.uncertainty_m : s.approxLocation ? [100, 1000] : null;
+  const dec = unc && unc[0] >= 100 ? 3 : 5;
+  return `<div class="pop-src">${esc(s.dataset.title)}${m && m.year && !/not documented|see source/.test(m.year) ? " · " + esc(m.year) : ""} · ${s.lat.toFixed(dec)}, ${s.lon.toFixed(dec)}
+    · ${t("position")} ${unc ? `± ${unc[0]}–${unc[1]} m` : t("uncertainty not documented")}${m && m.verified ? " · " + esc(t(m.verified)) : ""}</div>`;
 }
 
 // ---------- maps ----------
@@ -213,7 +240,7 @@ function colorSites(markers, levelFor) {
   for (const s of SITES) {
     const m = markers.get(s.id);
     if (!m || !showsWeather(s)) continue;
-    const color = COLORS[levelFor(s) || 0];
+    const color = levelColor(levelFor(s));
     if (s.shape) m.setStyle({ color, fillColor: color });
     else if (s.hazard === "rockfall") m.setIcon(rockIcon(color));
     else m.setStyle({ fillColor: color });

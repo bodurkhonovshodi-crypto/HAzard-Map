@@ -64,17 +64,14 @@ async function loadWeather(sections) {
   if (!res.ok) throw new Error("Open-Meteo answered " + res.status);
   let data = await res.json();
   if (!Array.isArray(data)) data = [data];
-  const r1 = v => Math.round((v ?? 0) * 10) / 10;
+  // Missing values stay null; every day is evaluated on its own (assessForecast in js/rules.js), like the website.
+  const num = v => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
   return sections.map((sec, i) => {
-    const d = data[i].daily;
-    const snow = d.snowfall_sum.map(v => v || 0), rain = d.rain_sum.map(v => v || 0), tmax = d.temperature_2m_max.map(v => (v == null ? -99 : v));
-    const days = [2, 3, 4].filter(j => j < snow.length);
-    return {
-      newSnow: r1(Math.max(...days.map(j => snow[j]))),
-      snow3d: r1(Math.max(...days.map(j => snow[j] + snow[j - 1] + snow[j - 2]))),
-      rain: r1(Math.max(...days.map(j => rain[j]))),
-      tmax: r1(Math.max(...days.map(j => tmax[j]))),
-    };
+    const d = data[i] && data[i].daily;
+    if (!d) return null;
+    const n = Math.max(d.snowfall_sum?.length || 0, d.rain_sum?.length || 0, d.temperature_2m_max?.length || 0);
+    return Array.from({ length: n }, (_, j) => ({ date: d.time?.[j] || new Date(Date.now() + (j - 2) * 86400e3).toISOString().slice(0, 10),
+      snow: num(d.snowfall_sum?.[j]), rain: num(d.rain_sum?.[j]), tmax: num(d.temperature_2m_max?.[j]) }));
   });
 }
 
@@ -113,13 +110,12 @@ const ICON = ["🟢", "🟠", "🔴"];
 function sectionBlock(lang, sec, result, reminder) {
   const counts = W("countsIn")(sec.id);
   const m = W("alertMessage")(sec, result, counts, lang);
-  const levels = ["Normal", "Watch", "Warning"].map(x => tl(lang, x));
   return `${ICON[result.level]} <b>${esc(m.title)}</b>${reminder ? ` <i>(${esc(tl(lang, "Still in force"))})</i>` : ""}\n` +
-    `${esc(levels[result.level])}: ${esc(m.reasons.join("; "))}.\n${esc(m.body)}`;
+    `${esc(W("levelName")(result.level, lang))}: ${esc(m.reasons.join("; "))}.\n${esc(m.body)}`;
 }
 function clearBlock(lang, sec) {
-  return `${ICON[0]} <b>${esc(tl(lang, "All clear: {place}", { place: W("nameIn")(lang, sec) }))}</b>\n` +
-    esc(tl(lang, "The forecast no longer shows a hazard here. Stay careful on damaged roads and slopes."));
+  return `${ICON[0]} <b>${esc(tl(lang, "Thresholds no longer exceeded: {place}", { place: W("nameIn")(lang, sec) }))}</b>\n` +
+    esc(tl(lang, "The experimental thresholds are no longer exceeded in the forecast. This does NOT mean it is safe: slopes can still fail, and damaged roads stay dangerous. Follow official instructions."));
 }
 function quakeBlock(lang, a) {
   const m = W("quakeAlertText")(a.q, a.affected, a.level, lang, timeIn(lang, a.q.time));
@@ -134,9 +130,14 @@ async function main() {
 
   // Weather → level per section
   const sections = W("usedSections()");
-  const weather = await loadWeather(sections);
   const results = new Map();
-  sections.forEach((sec, i) => results.set(sec.id, W("assessWeather")({ ...weather[i], month }, W("hazardsIn")(sec.id))));
+  let weatherOk = true;
+  try {
+    const days = await loadWeather(sections);
+    sections.forEach((sec, i) => { if (days[i]) results.set(sec.id, W("assessForecast")(days[i], W("hazardsIn")(sec.id))); });
+  } catch (err) { weatherOk = false; console.error("Weather forecast unavailable:", err.message); }
+  // A valley without usable data is Unknown (-1): it never sends "thresholds no longer exceeded" and never raises an outlook.
+  for (const sec of sections) if (!results.has(sec.id)) results.set(sec.id, W("assessWeather")({ newSnow: null, snow3d: null, rain: null, tmax: null, month }, W("hazardsIn")(sec.id)));
 
   // Earthquakes in the last QUAKE_ALERT.hours
   const QA = W("QUAKE_ALERT");
@@ -166,6 +167,7 @@ async function main() {
   const raised = [], cleared = [], reminders = [];
   for (const sec of sections) {
     const r = results.get(sec.id), old = state.sections[sec.id] || { level: 0, sent: 0 };
+    if (r.level === -1) continue;                              // unknown: send nothing, keep the old state
     if (r.level > old.level) raised.push(sec);
     else if (r.level === 0 && old.level > 0) cleared.push(sec);
     else if (r.level > 0 && now - (old.sent || 0) > REMIND_HOURS * 3600e3) reminders.push(sec);
@@ -173,7 +175,7 @@ async function main() {
   const newQuakes = quakeAlerts.filter(a => !state.quakes[a.q.id]);
 
   const total = raised.length + cleared.length + reminders.length + newQuakes.length;
-  console.log(`Sections: ${sections.map(s => `${s.id}=${results.get(s.id).level}`).join(" ")}`);
+  console.log(`Sections: ${sections.map(s => `${s.id}=${results.get(s.id).level}`).join(" ")}${weatherOk ? "" : "  (forecast unavailable: all unknown)"}`);
   console.log(`To send: ${raised.length} raised, ${cleared.length} all clear, ${reminders.length} reminders, ${newQuakes.length} earthquakes`);
   if (total) await sendBlocks(lang => [
     ...newQuakes.map(a => quakeBlock(lang, a)),
@@ -185,6 +187,7 @@ async function main() {
   // Remember what was sent (only after sending worked)
   for (const sec of sections) {
     const r = results.get(sec.id), old = state.sections[sec.id] || {};
+    if (r.level === -1) continue;                              // unknown: remember the last known state
     const sentNow = raised.includes(sec) || reminders.includes(sec);
     state.sections[sec.id] = { level: r.level, sent: sentNow ? now : r.level > 0 ? (old.sent || now) : 0 };
   }
@@ -194,6 +197,8 @@ async function main() {
     fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
     fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 1));
   }
+  // Make the GitHub run fail (red, with an e-mail to the owner) when the forecast could not be checked.
+  if (!weatherOk) throw new Error("Weather forecast unavailable: valley statuses are unknown and no outlooks were checked.");
 }
 
 main().catch(err => { console.error(err.message); process.exit(1); });

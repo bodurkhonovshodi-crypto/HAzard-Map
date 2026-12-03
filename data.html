@@ -19,6 +19,7 @@
     <a href="data.html">Data</a>
     <a href="events.html">Past disasters</a>
     <a href="simulate.html">Simulation</a>
+    <a href="methodology.html">Methodology</a>
   </nav>
 </header>
 
@@ -62,6 +63,15 @@
         </table>
       </div>
     </div>
+  </section>
+
+  <section class="block" id="quality">
+    <h2 data-i18n>Dataset metadata and quality</h2>
+    <p data-i18n>Where each dataset comes from, how positions were made, how precise they are, and whether they were checked in the field. A place with no mapped hazard may simply be unsurveyed: no data is not the same as no hazard.</p>
+    <div class="chips" id="qualityChips"></div>
+    <div class="panel"><div class="tablebox"><table id="metaTable">
+      <thead><tr><th data-i18n>Dataset</th><th data-i18n>Source and year</th><th data-i18n>How positions were made</th><th data-i18n>Position uncertainty</th><th data-i18n>Field-verified</th><th data-i18n>Licence</th><th data-i18n>Sites</th><th data-i18n>Notes</th></tr></thead>
+      <tbody id="metaRows"></tbody></table></div></div>
   </section>
 
   <section class="block">
@@ -141,6 +151,7 @@
 <script src="js/data-files.js"></script>
 <script src="js/loader.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/metadata.js"></script>
 <script src="js/common.js"></script>
 <script src="js/data-page.js"></script>
 </body>

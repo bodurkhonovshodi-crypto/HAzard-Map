@@ -517,3 +517,46 @@ html.cyr .brand-text b { font-size: 19px; }
 .place-card .facts.mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .place-card .facts.mini .fact:nth-child(3) { padding-left: 0; border-left: 0; }
 table.glide .tag { color: var(--accent); background: var(--accent-soft); }
+
+/* ---------- v7: unknown status, simulation banner, day table, per-hazard status ---------- */
+:root { --unk: #8a8f8c; --unk-soft: #e6e6e1; }
+.pill[data-l="-1"] { background: var(--unk-soft); color: #5f6462; }
+.sec[data-l="-1"] { border-left-color: var(--unk); }
+.sec-label span[data-l="-1"] { background: var(--unk); }
+.msg[data-l="-1"] { border-left-color: var(--unk); }
+.chip.lvlu b { color: #5f6462; }
+.na { color: var(--muted); font-style: italic; font-size: 12px; }
+.na-note { border-color: var(--unk); }
+.sim-banner { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 960; background: repeating-linear-gradient(135deg, #1e2a2c 0 12px, #2c3a3d 12px 24px);
+  color: #fbf6ef; padding: 7px 16px; border-radius: var(--radius); font: 500 13px var(--body); box-shadow: var(--shadow); letter-spacing: .02em; white-space: nowrap; }
+.sim-banner b { color: #f3c66b; letter-spacing: .08em; }
+.sim-tag { color: var(--crit); font-weight: 600; }
+.daytab { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.daytab th, .daytab td { padding: 3px 4px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.daytab thead th { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .03em; color: var(--muted); white-space: normal; vertical-align: bottom; }
+.daytab tbody th { text-align: left; font: 500 11.5px var(--mono); color: var(--muted); }
+.hz-status { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.hz-status span { display: inline-flex; align-items: center; gap: 5px; }
+.hz-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+.hz-status [data-l="1"] i { background: var(--warn); } .hz-status [data-l="2"] i { background: var(--crit); } .hz-status [data-l="-1"] i { background: var(--unk); }
+.hz-status [data-l="1"], .hz-status [data-l="2"] { color: var(--ink); font-weight: 500; }
+.lab-note { border-left: 3px solid var(--warn); padding-left: 10px; }
+@media (max-width: 900px) { .sim-banner { top: auto; bottom: 64px; font-size: 12px; } }
+.inv { font: 500 10.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; white-space: nowrap; display: inline-block;
+  background: var(--sunk); color: var(--ink); border: 1px solid var(--line); }
+.inv[data-p="2"] { background: #e7e2f0; border-color: #b9aed3; color: #4b3f72; }
+.inv[data-p="1"] { background: #eef0f3; border-color: #c9ced6; color: #3b4a5c; }
+.inv[data-p="u"] { background: none; border-style: dashed; color: var(--muted); }
+.inv[data-p="q"] { background: #f1e6e1; border-color: #d9b9ad; color: #7a3a2a; }
+.load-error { background: var(--crit); color: #fff; font: 500 13px var(--body); padding: 8px 16px; position: relative; z-index: 1100; }
+/* methodology page */
+.status-box { border: 1px solid var(--warn); border-left: 5px solid var(--warn); background: var(--warn-soft); padding: 12px 16px; border-radius: var(--radius); max-width: 80ch; font-size: 14.5px; }
+.method .block > p { max-width: 82ch; }
+.method .steps li { line-height: 1.55; }
+/* inventory card: stacked rows, neutral summary colours (an inventory, not a risk level) */
+.place-card .report-table tr { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; border-bottom: 1px solid var(--line); padding: 7px 0; }
+.place-card .report-table th, .place-card .report-table td { border: 0; padding: 0; width: auto; }
+.place-card .report-table td:last-child { grid-column: 1 / -1; }
+.exposure { background: var(--sunk); color: var(--ink); border-left: 4px solid #9aa3ad; }
+.exposure[data-x="some"] { background: #eef0f3; color: #3b4a5c; border-left-color: #7d8ba0; }
+.exposure[data-x="many"] { background: #e7e2f0; color: #4b3f72; border-left-color: #6f5fa0; }

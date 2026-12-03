@@ -19,8 +19,9 @@ const ADVICE = {
   flood: "Keep valuables above the highest past flood mark. In summer, when glaciers melt fast, stay away from the river bank.",
 };
 
-const EXPOSURE_TEXT = { many: "Several known hazards close by", some: "Some known hazards nearby", none: "No known hazard sites recorded nearby" };
-const levelWord = ["Low", "Moderate", "High"].map(x => t(x));
+const EXPOSURE_TEXT = { many: "Several mapped hazard sites close by", some: "Some mapped hazard sites nearby", none: "No mapped hazard sites nearby (this does not mean safe)" };
+// Inventory proximity — NOT risk. 0 = none mapped within the circle, 1 = mapped within the circle, 2 = mapped within 1 km / inside a mapped zone.
+const PROX_WORDS = ["None mapped nearby", "Mapped within the circle", "Mapped within 1 km"];
 
 function pointInRing(lat, lon, ring) {
   let inside = false;
@@ -123,14 +124,16 @@ async function makeReport(lat, lon, name) {
   const insideZones = SITES.filter(s => s.shape && s.shape[0] && pointInRing(lat, lon, s.shape[0]));
   const byHazard = {};
   for (const x of near) (byHazard[x.s.hazard] ||= []).push(x);
-  const households = near.reduce((a, x) => a + (Number(x.s.households) || 0), 0);
+  // count households once per place: skip a site whose likely duplicate (other inventory, < 150 m) was already counted
+  const counted = new Set();
+  const households = near.reduce((a, x) => { if ((x.s.duplicates || []).some(d => counted.has(d))) return a; counted.add(x.s); return a + (Number(x.s.households) || 0); }, 0);
   const damaged = near.reduce((a, x) => a + (Number(x.s.damagedHouses) || 0), 0);
 
-  // A simple, honest rating: how close is the nearest mapped site of each kind
-  const rating = h => {
+  // Proximity to MAPPED sites only. Distance is not risk: terrain, flow direction, runout and protection are not considered.
+  const prox = h => {
     if (h === "avalanche" && insideZones.length) return 2;
     const list = byHazard[h]; if (!list) return 0;
-    return list[0].d <= 1 ? 2 : list[0].d <= km ? 1 : 0;
+    return list[0].d <= 1 ? 2 : 1;
   };
   const kinds = ["avalanche", "rockfall", "mudflow"];
   const secId = nearestSection(lat, lon);
@@ -155,37 +158,41 @@ async function makeReport(lat, lon, name) {
   // One-line summary (idea from the Floot version of the app)
   const within1km = near.filter(x => x.d <= 1).length;
   const exposure = within1km || insideZones.length || Object.keys(byHazard).length >= 2 ? "many" : near.length || events.length ? "some" : "none";
-  const hazardRow = (h, lvl, text) => `<tr><th>${esc(HAZARD_NAMES[h] || h)}</th><td><span class="pill" data-l="${lvl}">${levelWord[lvl]}</span></td><td>${text}</td></tr>`;
+  // Is there an inventory of this hazard for this valley at all? "None mapped" in an unsurveyed area means "no data", not "no hazard".
+  const covered = h => !!secId && sitesIn(secId).some(x => x.hazard === h);
+  const hazardRow = (h, p, text) => `<tr><th>${esc(HAZARD_NAMES[h] || h)}</th><td><span class="inv" data-p="${p}">${t(p === "q" ? "High seismic zone" : p === "u" ? "Not surveyed" : PROX_WORDS[p])}</span></td><td>${text}</td></tr>`;
   const rows = kinds.map(h => {
     const list = byHazard[h];
     let text;
     if (h === "avalanche" && insideZones.length) text = `<b>${t("Inside a mapped avalanche zone")}</b> (${esc(insideZones[0].name)}${insideZones[0].attrs?.Intensity ? ", " + t("intensity") + " " + esc(insideZones[0].attrs.Intensity.toLowerCase()) : ""}).`;
     else if (list) text = esc(t("{n} mapped within {km} km, nearest {d} ({name}).", { n: list.length, km,
       d: list[0].d < 1 ? Math.round(list[0].d * 1000) + " m" : round1(list[0].d) + " km", name: list[0].s.name }));
-    else text = esc(t("None mapped within {km} km.", { km }));
-    return hazardRow(h, rating(h), text);
-  }).join("") + hazardRow("earthquake", 2, `${t("The whole Pamir is a high earthquake zone.")} <span id="rQuakes">${t("Checking the USGS catalogue…")}</span>`);
+    else if (covered(h)) text = esc(t("None mapped within {km} km. This valley has a {hazard} inventory, but it may be incomplete.", { km, hazard: t(h) }));
+    else text = esc(t("No {hazard} inventory covers this area. This means no data, not no hazard.", { hazard: t(h) }));
+    return hazardRow(h, !list && !(h === "avalanche" && insideZones.length) && !covered(h) ? "u" : prox(h), text);
+  }).join("") + hazardRow("earthquake", "q", `${t("The whole Pamir is a high earthquake zone.")} <span id="rQuakes">${t("Checking the USGS catalogue…")}</span>`);
 
   $("rBody").innerHTML = `
     <div class="report-head">
-      <div><div class="eyebrow">${t("Place report")}</div>
+      <div><div class="eyebrow">${t("Local hazard inventory")}</div>
       <h2 id="rName">${esc(name || t("Selected point"))}</h2>
       <div class="sec-sub">${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E · <span id="rElev">${t("elevation …")}</span></div></div>
       <div class="dl-actions noprint"><button type="button" class="small" id="rPrint">${t("Print / PDF")}</button><button type="button" class="small" id="rCopy">${t("Copy link")}</button></div>
     </div>
     <div class="exposure" data-x="${exposure}">${t(EXPOSURE_TEXT[exposure])}</div>
-    ${wr && sec ? `<div class="msg" data-l="${wr.level}" style="${wr.level ? "" : "border-left-color:var(--ok)"}"><div class="from"><span>${t("Weather now")} · ${esc(nameIn(LANG, sec))}</span><span>${t(state.mode === "live" ? "live" : "test")}</span></div>
-      <div class="t" style="${wr.level ? "" : "color:var(--ok)"}">${LEVEL_NAMES[wr.level]}</div><div>${wr.reasons.length ? esc(wr.reasons.join("; ")) + "." : t("No weather rule is triggered for this valley.")}</div></div>`
+    ${wr && sec ? `<div class="msg" data-l="${wr.level}" style="${wr.level === 0 ? "border-left-color:var(--ok)" : ""}"><div class="from"><span>${t("Experimental weather triggers")} · ${esc(nameIn(LANG, sec))}</span><span class="${state.mode === "live" ? "" : "sim-tag"}">${t(state.mode === "live" ? "live" : "SIMULATION")}</span></div>
+      <div class="hz-status">${Object.entries(wr.byHazard).map(([h, x]) => `<span data-l="${x.level}"><i></i>${esc(HAZARD_NAMES[h] || h)}: ${levelName(x.level)}${x.level > 0 && x.day && state.mode === "live" ? " · " + esc(dayLabel(x.day)) : ""}</span>`).join("")}</div>
+      <div>${wr.reasons.length ? esc(wr.reasons.join("; ")) + "." : wr.level === -1 ? t("Forecast unavailable: status unknown, not safe.") : t("No weather rule is triggered for this valley.")}</div></div>`
       : `<p class="hint">${t("This point is more than {km} km from any valley in the weather check, so there is no forecast alert for it.", { km: SECTION_MAX_KM })}</p>`}
     <table class="report-table"><tbody>${rows}</tbody></table>
     <div class="facts mini">
       <div class="fact"><b>${near.length}</b><span>${t("mapped hazard places within {km} km", { km })}</span></div>
       ${people !== null ? `<div class="fact"><b>${people ? "≈ " + fmtNum(Math.round(people / 10) * 10) : "–"}</b><span>${t("people live within {km} km (Kontur 2023)", { km })}</span></div>` : ""}
-      <div class="fact"><b>${households || "–"}</b><span>${t("households at risk (mapped sites)")}</span></div>
+      <div class="fact"><b>${households || "–"}</b><span>${t("households listed at mapped sites (inventories may overlap)")}</span></div>
       <div class="fact"><b>${damaged || "–"}</b><span>${t("houses damaged in past events")}</span></div>
     </div>
     ${near.length ? `<h3>${t("Nearest places")}</h3><ol class="rank">${near.slice(0, 12).map(x => `
-      <li data-site="${esc(x.s.id)}"><i class="dot" style="background:${HAZARD_COLORS[x.s.hazard] || "#555"}"></i><span>${esc(x.s.name)}${x.s.place && x.s.place !== x.s.name ? " · " + esc(x.s.place) : ""} <small>${esc(datasetLabel(x.s.dataset))}</small></span><small>${x.d < 1 ? Math.round(x.d * 1000) + " m" : round1(x.d) + " km"}</small></li>`).join("")}</ol>
+      <li data-site="${esc(x.s.id)}"><i class="dot" style="background:${HAZARD_COLORS[x.s.hazard] || "#555"}"></i><span>${esc(x.s.name)}${x.s.place && x.s.place !== x.s.name ? " · " + esc(x.s.place) : ""} <small>${esc(datasetLabel(x.s.dataset))}${x.s.approxLocation ? " · " + t("approx. position") : ""}</small></span><small>${x.d < 1 ? Math.round(x.d * 1000) + " m" : round1(x.d) + " km"}</small></li>`).join("")}</ol>
       ${near.length > 12 ? `<p class="hint">${t("And {n} more. Make the circle smaller to see only the closest.", { n: near.length - 12 })}</p>` : ""}` : ""}
     ${services.length ? `<h3>${t("Nearest villages and services")}</h3><ul class="plain">${services.map(({ label, n }) => {
       const p = n.f.properties;
@@ -196,8 +203,8 @@ async function makeReport(lat, lon, name) {
     <h3>${t("Strongest earthquakes within 50 km (M4+, last 30 years)")}</h3>
     <ul class="plain" id="rQuakeList"><li class="hint">${t("Loading…")}</li></ul>
     <h3>${t("What to do")}</h3>
-    <ul class="advice">${[...kinds.filter(h => rating(h) > 0), "earthquake"].map(h => `<li><b>${esc(HAZARD_NAMES[h])}.</b> ${esc(t(ADVICE[h]))}</li>`).join("")}</ul>
-    <p class="hint">${t("This report only knows the places in this app's datasets. “Low” means nothing is mapped here, not that the place is safe: many valleys are not surveyed yet. It is not an official hazard assessment.")}</p>`;
+    <ul class="advice">${[...kinds.filter(h => prox(h) > 0), "earthquake"].map(h => `<li><b>${esc(HAZARD_NAMES[h])}.</b> ${esc(t(ADVICE[h]))}</li>`).join("")}</ul>
+    <p class="hint">${t("This is an inventory of mapped hazard sites near the point, not a risk assessment. Distance alone does not show danger: terrain, flow paths, runout, catchments and protective works are not considered, and many areas are not surveyed. Not an official hazard assessment. See the Methodology page.")}</p>`;
 
   // --- slow parts: elevation, place name, earthquakes ---
   fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`).then(r => r.json()).then(j => {

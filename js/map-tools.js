@@ -84,8 +84,8 @@ function setupLegend() {
   for (const s of SITES) if (s.hasLocation) counts[s.hazard] = (counts[s.hazard] || 0) + 1;
   const label = { earthquake: t("Earthquake damage") };
   box.querySelector(".lg-body").innerHTML = `
-    <div class="lg-title">${t("Alert level")}</div>
-    <div class="lg-row"><span><i class="sw" style="background:var(--ok)"></i>${LEVEL_NAMES[0]}</span><span><i class="sw" style="background:var(--warn)"></i>${LEVEL_NAMES[1]}</span><span><i class="sw" style="background:var(--crit)"></i>${LEVEL_NAMES[2]}</span></div>
+    <div class="lg-title">${t("Experimental weather triggers")}</div>
+    <div class="lg-row"><span><i class="sw" style="background:var(--ok)"></i>${LEVEL_NAMES[0]}</span><span><i class="sw" style="background:var(--warn)"></i>${LEVEL_NAMES[1]}</span><span><i class="sw" style="background:var(--crit)"></i>${LEVEL_NAMES[2]}</span><span><i class="sw" style="background:var(--unk)"></i>${levelName(-1)}</span></div>
     <div class="lg-title">${t("Show on map")}</div>
     ${Object.entries(counts).map(([h, n]) => `<label class="lg-check"><input type="checkbox" data-h="${h}" checked><i class="dot" style="background:${HAZARD_COLORS[h] || "#555"}"></i>${esc(label[h] || HAZARD_NAMES[h] || h)} <small>${n}</small></label>`).join("")}
     <label class="lg-check"><input type="checkbox" data-h="quakes" checked><i class="dot" style="background:#b8432c"></i>${t("Earthquakes (live)")}</label>
